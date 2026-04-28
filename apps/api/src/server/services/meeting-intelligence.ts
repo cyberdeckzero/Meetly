@@ -2,6 +2,7 @@ import {
   createMeeting,
   findMeetingById,
   saveMeetingIntelligence,
+  saveMeetingSummary,
   updateMeetingStatus,
   type MeetingDocumentKind,
 } from "@meeting-intelligence/db";
@@ -9,6 +10,7 @@ import { embedDocuments, summarizeMeeting } from "@meeting-intelligence/ai";
 import type { MeetingSummary } from "@meeting-intelligence/validation";
 import { extractTranscriptFromUpload } from "../parsers";
 import { chunkTranscript } from "../retrieval/chunk-transcript";
+import { getSafeLogError } from "../../security/errors";
 
 type ProcessMeetingUploadInput = {
   file: File;
@@ -52,10 +54,33 @@ function buildMeetingDocuments(input: BuildMeetingDocumentInput): MeetingDocumen
       sourceRef: `decision:${index + 1}`,
       content: decision,
     })),
+    ...(input.summary.classifiedItems ?? []).map((item, index) => ({
+      kind: item.type === "action_item" ? ("action_item" as const) : ("decision" as const),
+      sourceRef: `${item.type}:${index + 1}`,
+      content: [
+        `Type: ${item.type}.`,
+        `Text: ${item.text}`,
+        item.owner ? `Owner: ${item.owner}.` : "",
+        item.suggestedBy ? `Suggested by: ${item.suggestedBy}.` : "",
+        item.committedBy ? `Committed by: ${item.committedBy}.` : "",
+        `Evidence: ${item.sourceQuote}`,
+      ]
+        .filter(Boolean)
+        .join(" "),
+    })),
     ...input.summary.actionItems.map((actionItem, index) => ({
       kind: "action_item" as const,
       sourceRef: `action-item:${index + 1}`,
-      content: `${actionItem.owner} owns ${actionItem.task}. Deadline: ${actionItem.deadline}. Status: ${actionItem.status}. Evidence: ${actionItem.sourceQuote}`,
+      content: [
+        `${actionItem.owner} owns ${actionItem.task}.`,
+        actionItem.suggestedBy ? `Suggested by: ${actionItem.suggestedBy}.` : "",
+        actionItem.committedBy ? `Committed by: ${actionItem.committedBy}.` : "",
+        `Deadline: ${actionItem.deadline}.`,
+        `Status: ${actionItem.status}.`,
+        `Evidence: ${actionItem.sourceQuote}`,
+      ]
+        .filter(Boolean)
+        .join(" "),
     })),
   ];
 
@@ -73,6 +98,20 @@ function assertEmbeddingCoverage(documents: MeetingDocumentDraft[], embeddings: 
 }
 
 export async function processMeetingUpload(input: ProcessMeetingUploadInput) {
+  const meeting = await createMeetingFromUpload(input);
+
+  await processMeetingIntelligence(meeting.id);
+
+  const storedMeeting = await findMeetingById(meeting.id);
+
+  if (!storedMeeting) {
+    throw new Error("Meeting was created but could not be reloaded.");
+  }
+
+  return storedMeeting;
+}
+
+export async function createMeetingFromUpload(input: ProcessMeetingUploadInput) {
   const transcript = await extractTranscriptFromUpload(input.file);
 
   if (!transcript) {
@@ -86,14 +125,38 @@ export async function processMeetingUpload(input: ProcessMeetingUploadInput) {
     transcript,
   });
 
+  return meeting;
+}
+
+export async function processMeetingIntelligence(meetingId: string) {
+  const meeting = await findMeetingById(meetingId);
+
+  if (!meeting) {
+    throw new Error("Meeting not found.");
+  }
+
   try {
-    const summary = await summarizeMeeting({ transcript });
-    const documentDrafts = buildMeetingDocuments({ transcript, summary });
+    const summary =
+      meeting.summary && meeting.status === "summary_ready"
+        ? meeting.summary
+        : await summarizeMeeting({ transcript: meeting.transcript });
+
+    if (meeting.status !== "summary_ready") {
+      await saveMeetingSummary({
+        meetingId,
+        summary,
+      });
+    }
+
+    const documentDrafts = buildMeetingDocuments({
+      transcript: meeting.transcript,
+      summary,
+    });
     const embeddings = await embedDocuments(documentDrafts.map((entry) => entry.content));
     assertEmbeddingCoverage(documentDrafts, embeddings);
 
     await saveMeetingIntelligence({
-      meetingId: meeting.id,
+      meetingId,
       summary,
       documents: documentDrafts.map((entry, index) => ({
         ...entry,
@@ -101,21 +164,17 @@ export async function processMeetingUpload(input: ProcessMeetingUploadInput) {
       })),
     });
 
-    const storedMeeting = await findMeetingById(meeting.id);
-
-    if (!storedMeeting) {
-      throw new Error("Meeting was created but could not be reloaded.");
-    }
-
-    return storedMeeting;
   } catch (error) {
     try {
       await updateMeetingStatus({
-        meetingId: meeting.id,
+        meetingId,
         status: "failed",
       });
     } catch (statusError) {
-      console.error("Failed to mark meeting processing as failed.", statusError);
+      console.error(
+        "Failed to mark meeting processing as failed.",
+        getSafeLogError(statusError),
+      );
     }
 
     throw error;
@@ -123,28 +182,7 @@ export async function processMeetingUpload(input: ProcessMeetingUploadInput) {
 }
 
 export async function regenerateMeetingIntelligence(meetingId: string) {
-  const meeting = await findMeetingById(meetingId);
-
-  if (!meeting) {
-    throw new Error("Meeting not found.");
-  }
-
-  const summary = await summarizeMeeting({ transcript: meeting.transcript });
-  const documentDrafts = buildMeetingDocuments({
-    transcript: meeting.transcript,
-    summary,
-  });
-  const embeddings = await embedDocuments(documentDrafts.map((entry) => entry.content));
-  assertEmbeddingCoverage(documentDrafts, embeddings);
-
-  await saveMeetingIntelligence({
-    meetingId,
-    summary,
-    documents: documentDrafts.map((entry, index) => ({
-      ...entry,
-      embedding: embeddings[index] ?? [],
-    })),
-  });
+  await processMeetingIntelligence(meetingId);
 
   const refreshedMeeting = await findMeetingById(meetingId);
 

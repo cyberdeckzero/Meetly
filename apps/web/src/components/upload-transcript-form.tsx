@@ -56,7 +56,7 @@ export function UploadTranscriptForm() {
         {error ? <p className="form-error">{error}</p> : null}
 
         <button className="button-primary" disabled={isPending} type="submit">
-          {isPending ? "Processing meeting..." : "Upload transcript"}
+          {isPending ? "Uploading transcript..." : "Upload transcript"}
         </button>
       </form>
     </section>

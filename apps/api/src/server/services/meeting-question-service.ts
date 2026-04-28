@@ -1,4 +1,4 @@
-import { answerMeetingQuestion, embedDocuments } from "@meeting-intelligence/ai";
+import { answerMeetingQuestion, embedQuery } from "@meeting-intelligence/ai";
 import {
   findMeetingById,
   searchMeetingDocuments,
@@ -45,8 +45,8 @@ export async function answerQuestionAboutMeeting(input: AnswerQuestionAboutMeeti
     throw new Error("Meeting not found.");
   }
 
-  const [queryEmbedding] = await embedDocuments([parsed.data.question]);
-  const documents = await searchMeetingDocuments(input.meetingId, queryEmbedding ?? [], 6);
+  const queryEmbedding = await embedQuery(parsed.data.question);
+  const documents = await searchMeetingDocuments(input.meetingId, queryEmbedding, 6);
 
   if (documents.length === 0) {
     return NO_CONTEXT_ANSWER;
@@ -57,6 +57,7 @@ export async function answerQuestionAboutMeeting(input: AnswerQuestionAboutMeeti
     context: documents.map((document) => ({
       id: document.id,
       kind: document.kind,
+      sourceRef: document.sourceRef,
       content: document.content,
     })),
   });
@@ -75,8 +76,8 @@ export async function answerQuestionAcrossMeetings(input: AnswerQuestionAcrossMe
     throw new Error(parsed.error.issues[0]?.message ?? "Invalid question.");
   }
 
-  const [queryEmbedding] = await embedDocuments([parsed.data.question]);
-  const documents = await searchMeetingDocumentsAcrossMeetings(queryEmbedding ?? [], 8);
+  const queryEmbedding = await embedQuery(parsed.data.question);
+  const documents = await searchMeetingDocumentsAcrossMeetings(queryEmbedding, 8);
 
   if (documents.length === 0) {
     return NO_CONTEXT_ANSWER;
@@ -87,6 +88,7 @@ export async function answerQuestionAcrossMeetings(input: AnswerQuestionAcrossMe
     context: documents.map((document) => ({
       id: document.id,
       kind: document.kind,
+      sourceRef: document.sourceRef,
       content: `Meeting: ${document.meetingTitle}\n${document.content}`,
     })),
   });

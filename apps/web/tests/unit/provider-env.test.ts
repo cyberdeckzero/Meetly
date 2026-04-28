@@ -27,6 +27,8 @@ afterEach(() => {
 
 function setBaseProviderEnv() {
   process.env.DATABASE_URL = "postgresql://user:pass@example.com/db";
+  process.env.REDIS_URL = "redis://localhost:6379";
+  process.env.OLLAMA_API_KEY = "";
   process.env.OPENROUTER_API_KEY = "";
   process.env.OPENROUTER_MODEL = "";
   process.env.GEMINI_API_KEY = "";
@@ -39,6 +41,8 @@ function setBaseProviderEnv() {
 test("parseAppEnv matches the no-auth app contract", () => {
   const env = parseAppEnv({
     DATABASE_URL: "postgresql://user:pass@example.com/db",
+    REDIS_URL: "redis://localhost:6379",
+    OLLAMA_API_KEY: "ollama-key",
     OPENROUTER_API_KEY: "openrouter-key",
     GEMINI_API_KEY: "gemini-key",
     HUGGINGFACE_API_KEY: "hf-test-key",
@@ -47,11 +51,13 @@ test("parseAppEnv matches the no-auth app contract", () => {
   expect(env.OPENROUTER_API_KEY).toBe("openrouter-key");
   expect(env.GEMINI_API_KEY).toBe("gemini-key");
   expect(env.HUGGINGFACE_API_KEY).toBe("hf-test-key");
+  expect(env.OLLAMA_API_KEY).toBe("ollama-key");
 });
 
 test("parseAppEnv does not require Gemini when OpenRouter is configured", () => {
   const env = parseAppEnv({
     DATABASE_URL: "postgresql://user:pass@example.com/db",
+    REDIS_URL: "redis://localhost:6379",
     OPENROUTER_API_KEY: "openrouter-key",
     HUGGINGFACE_API_KEY: "hf-test-key",
   });
@@ -64,6 +70,7 @@ test("parseAppEnv requires Hugging Face for RAG embeddings", () => {
   expect(() =>
     parseAppEnv({
       DATABASE_URL: "postgresql://user:pass@example.com/db",
+      REDIS_URL: "redis://localhost:6379",
       OPENROUTER_API_KEY: "openrouter-key",
     }),
   ).toThrow(/HUGGINGFACE_API_KEY/);

@@ -22,6 +22,13 @@
       "when": 1777354800000,
       "tag": "0002_use_huggingface_bge_embeddings",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1777378500000,
+      "tag": "0003_add_summary_ready_status",
+      "breakpoints": true
     }
   ]
 }

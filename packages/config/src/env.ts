@@ -6,8 +6,12 @@ import { z } from "zod";
 const envSchema = z
   .object({
     DATABASE_URL: z.url(),
+    REDIS_URL: z.string().url().default("redis://localhost:6379"),
     OLLAMA_BASE_URL: z.string().url().default("http://localhost:11434"),
+    OLLAMA_API_KEY: z.string().min(1).optional(),
     OLLAMA_MODEL: z.string().min(1).default("gemma4:latest"),
+    OLLAMA_SUMMARY_MODEL: z.string().min(1).default("gemma4:31b-cloud"),
+    OLLAMA_ANSWER_MODEL: z.string().min(1).default("gemma4:31b-cloud"),
     OPENROUTER_API_KEY: z.string().min(1).optional(),
     OPENROUTER_MODEL: z.string().min(1).default("google/gemini-2.5-flash"),
     GEMINI_API_KEY: z.string().min(1).optional(),

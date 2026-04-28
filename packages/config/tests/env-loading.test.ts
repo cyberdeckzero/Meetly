@@ -26,6 +26,8 @@ test("getAppEnv loads repo-level .env.local when called from an app workspace", 
     join(tempRoot, ".env.local"),
     [
       "DATABASE_URL=postgresql://user:pass@localhost:5432/meeting_test",
+      "REDIS_URL=redis://localhost:6379",
+      "OLLAMA_API_KEY=test-ollama-key",
       "OPENROUTER_API_KEY=test-openrouter-key",
       "OPENROUTER_MODEL=google/gemini-2.5-flash",
       "GEMINI_API_KEY=test-gemini-key",
@@ -36,6 +38,8 @@ test("getAppEnv loads repo-level .env.local when called from an app workspace", 
   );
 
   delete process.env.DATABASE_URL;
+  delete process.env.REDIS_URL;
+  delete process.env.OLLAMA_API_KEY;
   delete process.env.OPENROUTER_API_KEY;
   delete process.env.OPENROUTER_MODEL;
   delete process.env.GEMINI_API_KEY;
@@ -49,6 +53,8 @@ test("getAppEnv loads repo-level .env.local when called from an app workspace", 
 
   expect(getAppEnv()).toMatchObject({
     DATABASE_URL: "postgresql://user:pass@localhost:5432/meeting_test",
+    REDIS_URL: "redis://localhost:6379",
+    OLLAMA_API_KEY: "test-ollama-key",
     OPENROUTER_API_KEY: "test-openrouter-key",
     GEMINI_API_KEY: "test-gemini-key",
     HUGGINGFACE_API_KEY: "hf-test-key",

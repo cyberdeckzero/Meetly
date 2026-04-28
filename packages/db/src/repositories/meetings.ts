@@ -33,7 +33,12 @@ type SaveMeetingIntelligenceInput = {
 
 type UpdateMeetingStatusInput = {
   meetingId: string;
-  status: "processing" | "ready" | "failed";
+  status: "processing" | "summary_ready" | "ready" | "failed";
+};
+
+type SaveMeetingSummaryInput = {
+  meetingId: string;
+  summary: MeetingSummary;
 };
 
 export async function createMeeting(input: CreateMeetingInput) {
@@ -78,6 +83,18 @@ export async function saveMeetingIntelligence(input: SaveMeetingIntelligenceInpu
       await tx.insert(meetingDocuments).values(values);
     }
   });
+}
+
+export async function saveMeetingSummary(input: SaveMeetingSummaryInput) {
+  await getDb()
+    .update(meetings)
+    .set({
+      summary: input.summary,
+      actionItems: input.summary.actionItems as MeetingActionItem[],
+      status: "summary_ready",
+      updatedAt: new Date(),
+    })
+    .where(eq(meetings.id, input.meetingId));
 }
 
 export async function updateMeetingStatus(input: UpdateMeetingStatusInput) {
