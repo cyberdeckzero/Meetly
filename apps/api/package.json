@@ -4,16 +4,20 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "tsx src/server.ts",
+    "dev": "tsx src/dev.ts",
     "start": "tsx src/server.ts",
+    "worker": "tsx src/worker.ts",
     "build": "tsc --noEmit",
     "test": "vitest run",
     "check-types": "tsc --noEmit"
   },
   "dependencies": {
     "@meeting-intelligence/ai": "workspace:*",
+    "@meeting-intelligence/config": "workspace:*",
     "@meeting-intelligence/db": "workspace:*",
     "@meeting-intelligence/validation": "workspace:*",
+    "bullmq": "^5.76.2",
+    "ioredis": "^5.10.1",
     "pdf-parse": "^1.1.1",
     "tsx": "^4.20.6",
     "zod": "^4.1.12"

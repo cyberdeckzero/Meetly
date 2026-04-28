@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 const createMeeting = vi.fn();
 const findMeetingById = vi.fn();
 const saveMeetingIntelligence = vi.fn();
+const saveMeetingSummary = vi.fn();
 const updateMeetingStatus = vi.fn();
 const summarizeMeeting = vi.fn();
 const embedDocuments = vi.fn();
@@ -13,6 +14,7 @@ vi.mock("@meeting-intelligence/db", () => ({
   createMeeting,
   findMeetingById,
   saveMeetingIntelligence,
+  saveMeetingSummary,
   updateMeetingStatus,
 }));
 
@@ -29,7 +31,7 @@ vi.mock("../src/server/retrieval/chunk-transcript", () => ({
   chunkTranscript,
 }));
 
-describe("processMeetingUpload", () => {
+describe("meeting intelligence service", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.resetModules();
@@ -61,9 +63,38 @@ describe("processMeetingUpload", () => {
     ).rejects.toThrow("Embedding provider returned 1 embeddings for 3 documents.");
 
     expect(saveMeetingIntelligence).not.toHaveBeenCalled();
+    expect(saveMeetingSummary).toHaveBeenCalledWith({
+      meetingId: "meeting-1",
+      summary: {
+        executiveSummary: "Budget was reviewed.",
+        keyDecisions: ["Budget approved"],
+        actionItems: [],
+      },
+    });
     expect(updateMeetingStatus).toHaveBeenCalledWith({
       meetingId: "meeting-1",
       status: "failed",
     });
+  });
+
+  test("creates a meeting from upload before background processing starts", async () => {
+    const { createMeetingFromUpload } = await import(
+      "../src/server/services/meeting-intelligence"
+    );
+
+    await expect(
+      createMeetingFromUpload({
+        file: new File(["notes"], "notes.txt", { type: "text/plain" }),
+      }),
+    ).resolves.toEqual({ id: "meeting-1" });
+
+    expect(createMeeting).toHaveBeenCalledWith({
+      title: "notes",
+      sourceFileName: "notes.txt",
+      sourceFileType: "text/plain",
+      transcript: "Transcript",
+    });
+    expect(summarizeMeeting).not.toHaveBeenCalled();
+    expect(embedDocuments).not.toHaveBeenCalled();
   });
 });

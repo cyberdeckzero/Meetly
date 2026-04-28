@@ -1,6 +1,7 @@
 import { createServer, type IncomingMessage } from "node:http";
 import { Readable } from "node:stream";
 import { handleApiRequest } from "./app";
+import { getSafeLogError } from "./security/errors";
 
 const port = Number(process.env.API_PORT ?? 3001);
 
@@ -43,6 +44,7 @@ const server = createServer(async (incomingRequest, serverResponse) => {
     const body = Buffer.from(await response.arrayBuffer());
     serverResponse.end(body);
   } catch (error) {
+    console.error("Unhandled API error.", getSafeLogError(error));
     serverResponse.statusCode = 500;
     serverResponse.setHeader("content-type", "application/json");
     serverResponse.end(

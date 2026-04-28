@@ -17,7 +17,6 @@
     "@repo/ui-components": "workspace:*",
     "@meeting-intelligence/ai": "workspace:*",
     "@meeting-intelligence/config": "workspace:*",
-    "@meeting-intelligence/db": "workspace:*",
     "@meeting-intelligence/validation": "workspace:*",
     "ai": "^5.0.0",
     "pdf-parse": "^1.1.1",

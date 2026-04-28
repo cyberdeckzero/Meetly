@@ -30,6 +30,7 @@ docs/architecture.md      Architecture notes
 
 - Frontend: Next.js App Router, React 19, TypeScript
 - Backend: standalone Node API app using Fetch Request/Response handlers
+- Queue: BullMQ with Redis for background meeting processing
 - Database: PostgreSQL with `pgvector`
 - ORM: Drizzle ORM
 - AI: Vercel AI SDK with **Ollama + Gemma 4** (primary), OpenRouter and Gemini (fallbacks), and Hugging Face embeddings for RAG
@@ -60,8 +61,10 @@ Copy `.env.example` to `.env.local` in the repo root and fill in:
 
 ```bash
 DATABASE_URL=
+REDIS_URL=redis://localhost:6379
 OLLAMA_BASE_URL=http://localhost:11434
-OLLAMA_MODEL=gemma4:latest
+OLLAMA_SUMMARY_MODEL=gemma4:31b-cloud
+OLLAMA_ANSWER_MODEL=gemma4:31b-cloud
 OPENROUTER_API_KEY=
 OPENROUTER_MODEL=google/gemini-2.5-flash
 GEMINI_API_KEY=
@@ -72,15 +75,15 @@ API_PORT=3001
 NEXT_PUBLIC_API_BASE_URL=http://localhost:3001
 ```
 
-**Ollama Setup (Primary Model):**
-- The system uses **Ollama with Gemma 4** as the primary language model for meeting summarization
+**Ollama Setup (Transcript Summaries):**
+- The system uses **Ollama with Gemma 4 cloud** for meeting summarization
 - `OLLAMA_BASE_URL`: Points to the local Ollama API (default: `http://localhost:11434`)
-- `OLLAMA_MODEL`: Specifies the model (default: `gemma4:latest`)
-- Ollama provides fast, local inference without API dependencies
+- `OLLAMA_SUMMARY_MODEL`: Specifies the summary model (default: `gemma4:31b-cloud`)
+- `OLLAMA_ANSWER_MODEL`: Specifies the final RAG answer model (default: `gemma4:31b-cloud`)
 
 **Fallback Models:**
-- `OPENROUTER_API_KEY`: Optional fallback for transcript summaries (preferred if configured)
-- `GEMINI_API_KEY`: Fallback language provider
+- `OPENROUTER_API_KEY`: Available for non-Ollama language provider experiments
+- `GEMINI_API_KEY`: Available as an optional language provider
 - RAG embeddings use Hugging Face `BAAI/bge-small-en-v1.5` (384-dimensional vectors in PostgreSQL)
 
 ### 3. Start Ollama
@@ -98,12 +101,12 @@ To verify Ollama is running:
 curl http://localhost:11434/api/tags
 ```
 
-### 4. Prepare PostgreSQL
+### 4. Prepare PostgreSQL and Redis
 
-Start the included pgvector-enabled PostgreSQL service:
+Start the included pgvector-enabled PostgreSQL and Redis services:
 
 ```bash
-docker compose up -d db
+docker compose up -d db redis
 ```
 
 ### 5. Run database migrations
@@ -121,6 +124,7 @@ pnpm dev
 
 The app runs at `http://localhost:3000`.
 The API runs at `http://localhost:3001`.
+The API dev process also starts a BullMQ worker for meeting processing jobs.
 
 ## Scripts
 
@@ -149,10 +153,12 @@ This keeps the web UI separated from API runtime concerns while still sharing in
 
 1. Validate file metadata and extract normalized transcript text.
 2. Store the meeting with `processing` status.
-3. Generate structured meeting intelligence from the transcript using the language model.
-4. Chunk the transcript, append generated artifacts, and embed the retrieval corpus with Hugging Face.
-5. Persist summary JSON, action items, embeddings, and status updates.
-6. For Q&A, embed the user question, retrieve the closest stored documents, and generate a citation-backed answer using the language model.
+3. Enqueue a BullMQ `process-meeting` job in Redis.
+4. Generate structured meeting intelligence from the transcript using the language model.
+5. Save summary JSON and action items, then mark the meeting `summary_ready`.
+6. Chunk the transcript, append generated artifacts, and embed the retrieval corpus with Hugging Face.
+7. Persist embeddings and mark the meeting `ready`.
+8. For Q&A, embed the user question, retrieve the closest stored documents, and generate a citation-backed answer using the language model.
 
 ## Security Notes
 

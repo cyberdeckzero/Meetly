@@ -2,8 +2,8 @@ import { vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import HomePage from "@/app/page";
 
-vi.mock("@meeting-intelligence/db", () => ({
-  listMeetings: vi.fn().mockResolvedValue([]),
+vi.mock("@/src/lib/api-client", () => ({
+  listMeetingsFromApi: vi.fn().mockResolvedValue([]),
 }));
 
 test("renders the main meeting workflow on the home page", async () => {

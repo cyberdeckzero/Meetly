@@ -1,13 +1,13 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
-const embedDocuments = vi.fn();
+const embedQuery = vi.fn();
 const answerMeetingQuestion = vi.fn();
 const findMeetingById = vi.fn();
 const searchMeetingDocuments = vi.fn();
 const searchMeetingDocumentsAcrossMeetings = vi.fn();
 
 vi.mock("@meeting-intelligence/ai", () => ({
-  embedDocuments,
+  embedQuery,
   answerMeetingQuestion,
 }));
 
@@ -21,7 +21,7 @@ describe("meeting question service", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.resetModules();
-    embedDocuments.mockResolvedValue([[0.11, 0.22]]);
+    embedQuery.mockResolvedValue([0.11, 0.22]);
     findMeetingById.mockResolvedValue({ id: "meeting-1", title: "Budget review" });
   });
 
@@ -41,6 +41,7 @@ describe("meeting question service", () => {
       citations: [],
     });
     expect(answerMeetingQuestion).not.toHaveBeenCalled();
+    expect(embedQuery).toHaveBeenCalledWith("Who owns the budget follow-up?");
   });
 
   test("returns not_found without model generation when a meeting has no retrieved documents", async () => {
@@ -60,5 +61,6 @@ describe("meeting question service", () => {
       citations: [],
     });
     expect(answerMeetingQuestion).not.toHaveBeenCalled();
+    expect(embedQuery).toHaveBeenCalledWith("When is launch?");
   });
 });

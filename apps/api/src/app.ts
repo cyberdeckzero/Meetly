@@ -1,6 +1,7 @@
 import { jsonResponse, notFound, optionsResponse } from "./http";
 import {
   handleMeetingQuestionRequest,
+  handleMeetingRequest,
   handleMeetingsRequest,
   handleMeetingSummaryRequest,
 } from "./routes/meetings";
@@ -20,6 +21,10 @@ export async function handleApiRequest(request: Request) {
 
   if (segments.length === 1 && segments[0] === "meetings") {
     return handleMeetingsRequest(request);
+  }
+
+  if (segments.length === 2 && segments[0] === "meetings") {
+    return handleMeetingRequest(request, decodeURIComponent(segments[1] ?? ""));
   }
 
   if (segments.length === 1 && segments[0] === "search") {

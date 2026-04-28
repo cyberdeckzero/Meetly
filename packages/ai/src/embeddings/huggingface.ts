@@ -12,13 +12,28 @@ function getHfClient() {
 }
 
 export async function embedText(text: string): Promise<number[]> {
+  const [embedding] = await embedTexts([text]);
+
+  if (!embedding) {
+    throw new Error("Hugging Face embedding response did not include an embedding.");
+  }
+
+  return embedding;
+}
+
+export async function embedTexts(texts: string[]): Promise<number[][]> {
+  if (texts.length === 0) {
+    return [];
+  }
+
   const env = getAppEnv();
+  const inputs = texts.length === 1 ? texts[0]! : texts;
   const result = await getHfClient().featureExtraction({
     model: env.EMBEDDING_MODEL,
-    inputs: text,
+    inputs,
   });
 
-  return normalizeEmbedding(toEmbeddingVector(result));
+  return toEmbeddingMatrix(result).map((vector) => normalizeEmbedding(vector));
 }
 
 function toEmbeddingVector(result: unknown): number[] {
@@ -39,6 +54,35 @@ function toEmbeddingVector(result: unknown): number[] {
   }
 
   throw new Error("Hugging Face embedding response shape is unsupported.");
+}
+
+function toEmbeddingMatrix(result: unknown): number[][] {
+  if (!Array.isArray(result)) {
+    throw new Error("Hugging Face embedding response was not an array.");
+  }
+
+  if (result.every((value) => typeof value === "number")) {
+    return [result as number[]];
+  }
+
+  if (
+    result.every(
+      (value) =>
+        Array.isArray(value) && value.every((nestedValue) => typeof nestedValue === "number"),
+    )
+  ) {
+    return result as number[][];
+  }
+
+  if (
+    result.length === 1 &&
+    Array.isArray(result[0]) &&
+    result[0].every((value) => typeof value === "number")
+  ) {
+    return [result[0] as number[]];
+  }
+
+  return [toEmbeddingVector(result)];
 }
 
 export function normalizeEmbedding(vector: number[]) {

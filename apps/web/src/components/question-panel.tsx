@@ -12,6 +12,9 @@ type AnswerPayload = {
   answerStatus: "grounded" | "not_found";
   citations: Array<{
     sourceDocumentId: string;
+    sourceRef?: string;
+    speaker?: string;
+    timestamp?: string;
     supportingQuote: string;
   }>;
 };
@@ -89,7 +92,12 @@ export function QuestionPanel({ meetingId }: QuestionPanelProps) {
             <ul className="detail-list">
               {result.citations.map((citation) => (
                 <li key={`${citation.sourceDocumentId}-${citation.supportingQuote}`}>
-                  <strong>{citation.sourceDocumentId}</strong>
+                  <strong>{citation.sourceRef ?? citation.sourceDocumentId}</strong>
+                  {citation.speaker || citation.timestamp ? (
+                    <span>
+                      {[citation.timestamp, citation.speaker].filter(Boolean).join(" · ")}
+                    </span>
+                  ) : null}
                   <span>{citation.supportingQuote}</span>
                 </li>
               ))}

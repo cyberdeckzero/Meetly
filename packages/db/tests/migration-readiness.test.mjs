@@ -14,6 +14,10 @@ const huggingFaceEmbeddingMigration = readFileSync(
   new URL("../migrations/0002_use_huggingface_bge_embeddings.sql", import.meta.url),
   "utf8",
 );
+const summaryReadyMigration = readFileSync(
+  new URL("../migrations/0003_add_summary_ready_status.sql", import.meta.url),
+  "utf8",
+);
 
 test("initial migration enables pgvector before vector columns are created", () => {
   assert.match(migration, /CREATE EXTENSION IF NOT EXISTS vector;/i);
@@ -40,4 +44,8 @@ test("Hugging Face embedding migration switches retrieval vectors to 384 dimensi
   assert.match(huggingFaceEmbeddingMigration, /DELETE FROM "meeting_documents"/i);
   assert.match(huggingFaceEmbeddingMigration, /vector\(384\)/i);
   assert.match(huggingFaceEmbeddingMigration, /meeting_documents_embedding_hnsw_idx/i);
+});
+
+test("summary-ready migration adds the intermediate processing status", () => {
+  assert.match(summaryReadyMigration, /ALTER TYPE "meeting_status" ADD VALUE IF NOT EXISTS 'summary_ready'/i);
 });

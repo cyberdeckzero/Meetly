@@ -19,6 +19,7 @@ export const VECTOR_DIMENSIONS = 384;
 
 export const meetingStatusEnum = pgEnum("meeting_status", [
   "processing",
+  "summary_ready",
   "ready",
   "failed",
 ]);

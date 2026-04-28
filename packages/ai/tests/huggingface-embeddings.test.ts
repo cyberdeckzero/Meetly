@@ -35,9 +35,10 @@ test("embedText uses Hugging Face feature extraction and normalizes vectors", as
 });
 
 test("embedDocuments embeds each value with the Hugging Face provider", async () => {
-  featureExtraction
-    .mockResolvedValueOnce([1, 0])
-    .mockResolvedValueOnce([0, 2]);
+  featureExtraction.mockResolvedValueOnce([
+    [1, 0],
+    [0, 2],
+  ]);
 
   const { embedDocuments } = await import("../src/embed-documents");
   const embeddings = await embedDocuments(["first", "second"]);
@@ -46,5 +47,21 @@ test("embedDocuments embeds each value with the Hugging Face provider", async ()
     [1, 0],
     [0, 1],
   ]);
+  expect(featureExtraction).toHaveBeenCalledTimes(1);
+  expect(featureExtraction).toHaveBeenCalledWith({
+    model: "BAAI/bge-small-en-v1.5",
+    inputs: ["first", "second"],
+  });
+});
+
+test("embedDocuments batches large document lists", async () => {
+  featureExtraction
+    .mockResolvedValueOnce(Array.from({ length: 16 }, () => [1, 0]))
+    .mockResolvedValueOnce([[0, 2]]);
+
+  const { embedDocuments } = await import("../src/embed-documents");
+  const embeddings = await embedDocuments(Array.from({ length: 17 }, (_, index) => `doc-${index}`));
+
+  expect(embeddings).toHaveLength(17);
   expect(featureExtraction).toHaveBeenCalledTimes(2);
 });
