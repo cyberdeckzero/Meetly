@@ -1,0 +1,34 @@
+services:
+  db:
+    image: pgvector/pgvector:pg15
+    container_name: meeting_intelligence_db
+    restart: always
+    environment:
+      POSTGRES_USER: myuser
+      POSTGRES_PASSWORD: mypassword
+      POSTGRES_DB: mydatabase
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  ollama:
+    image: ollama/ollama:latest
+    container_name: meeting_intelligence_ollama
+    restart: always
+    ports:
+      - "11434:11434"
+    environment:
+      OLLAMA_KEEP_ALIVE: -1
+    volumes:
+      - ollama_data:/root/.ollama
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:11434/api/tags"]
+      interval: 5s
+      timeout: 2s
+      retries: 5
+      start_period: 30s
+
+volumes:
+  postgres_data:
+  ollama_data:
