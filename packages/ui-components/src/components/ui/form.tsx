@@ -9,7 +9,7 @@ import {
   useFormContext,
 } from "react-hook-form";
 
-import { cn } from "@/lib/utils.js";
+import { cn } from "../../lib/utils.js";
 
 const Form = FormProvider;
 

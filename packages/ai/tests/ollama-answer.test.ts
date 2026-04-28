@@ -1,0 +1,97 @@
+import { beforeEach, expect, test, vi } from "vitest";
+
+const fetchMock = vi.fn();
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  vi.resetModules();
+  process.env.DATABASE_URL = "postgresql://user:pass@example.com/db";
+  process.env.HUGGINGFACE_API_KEY = "hf-test-key";
+  process.env.OLLAMA_BASE_URL = "http://localhost:11434";
+  process.env.OLLAMA_ANSWER_MODEL = "gemma4:31b-cloud";
+  globalThis.fetch = fetchMock;
+});
+
+test("answerMeetingQuestion uses Ollama Gemma for the final RAG answer", async () => {
+  fetchMock.mockResolvedValue({
+    ok: true,
+    json: async () => ({
+      message: {
+        content: JSON.stringify({
+          answer: "Hosts should use co-host instead of transferring host.",
+          answerStatus: "grounded",
+          citations: [
+            {
+              sourceDocumentId: "doc-1",
+              supportingQuote: "co host is always the best thing to do",
+            },
+          ],
+        }),
+      },
+    }),
+  });
+
+  const { answerMeetingQuestion } = await import("../src/answer-meeting-question");
+  const answer = await answerMeetingQuestion({
+    question: "What should hosts remember?",
+    context: [
+      {
+        id: "doc-1",
+        kind: "transcript_chunk",
+        content: "co host is always the best thing to do",
+      },
+    ],
+  });
+
+  expect(fetchMock).toHaveBeenCalledWith(
+    "http://localhost:11434/api/chat",
+    expect.objectContaining({
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: expect.stringContaining('"model":"gemma4:31b-cloud"'),
+    }),
+  );
+  expect(answer.answerStatus).toBe("grounded");
+  expect(answer.citations[0]?.sourceDocumentId).toBe("doc-1");
+});
+
+test("answerMeetingQuestion sends Ollama API key only to direct Ollama cloud host", async () => {
+  process.env.OLLAMA_BASE_URL = "https://ollama.com";
+  process.env.OLLAMA_API_KEY = "ollama-test-key";
+  process.env.OLLAMA_ANSWER_MODEL = "gemini-3-flash-preview";
+  fetchMock.mockResolvedValue({
+    ok: true,
+    json: async () => ({
+      message: {
+        content: JSON.stringify({
+          answer: "Hosts should use co-host.",
+          answerStatus: "grounded",
+          citations: [],
+        }),
+      },
+    }),
+  });
+
+  const { answerMeetingQuestion } = await import("../src/answer-meeting-question");
+  await answerMeetingQuestion({
+    question: "What should hosts remember?",
+    context: [
+      {
+        id: "doc-1",
+        kind: "transcript_chunk",
+        content: "co host is always the best thing to do",
+      },
+    ],
+  });
+
+  expect(fetchMock).toHaveBeenCalledWith(
+    "https://ollama.com/api/chat",
+    expect.objectContaining({
+      headers: {
+        "content-type": "application/json",
+        authorization: "Bearer ollama-test-key",
+      },
+      body: expect.stringContaining('"model":"gemini-3-flash-preview"'),
+    }),
+  );
+});
