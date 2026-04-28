@@ -26,25 +26,31 @@ export function createOllamaModel(params: OllamaParams): LanguageModelV2 {
         content: string;
       }> = [];
 
-      // Extract system message from prompt if it exists
+      // Extract all messages from prompt, handling different message structures
       const prompts = options.prompt;
       for (const msg of prompts) {
-        if (msg.role === "user") {
-          const textContent = msg.content.find((c) => c.type === "text");
-          if (textContent && "text" in textContent) {
-            messages.push({
-              role: "user",
-              content: textContent.text,
-            });
+        let textContent: string | null = null;
+
+        // Handle different content structures
+        if (Array.isArray(msg.content)) {
+          // Content is already an array
+          const textPart = msg.content.find((c: any) => c.type === "text");
+          if (textPart && "text" in textPart) {
+            textContent = textPart.text;
           }
-        } else if (msg.role === "assistant") {
-          const textContent = msg.content.find((c) => c.type === "text");
-          if (textContent && "text" in textContent) {
-            messages.push({
-              role: "assistant",
-              content: textContent.text,
-            });
-          }
+        } else if (typeof msg.content === "string") {
+          // Content is a string
+          textContent = msg.content;
+        } else if (msg.content && "text" in msg.content) {
+          // Content is an object with text property
+          textContent = (msg.content as any).text;
+        }
+
+        if (textContent && msg.role) {
+          messages.push({
+            role: msg.role as "user" | "assistant" | "system",
+            content: textContent,
+          });
         }
       }
 
@@ -102,9 +108,3 @@ export function createOllamaModel(params: OllamaParams): LanguageModelV2 {
     },
   };
 }
-
-
-
-
-
-
