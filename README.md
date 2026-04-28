@@ -32,7 +32,7 @@ docs/architecture.md      Architecture notes
 - Backend: standalone Node API app using Fetch Request/Response handlers
 - Database: PostgreSQL with `pgvector`
 - ORM: Drizzle ORM
-- AI: Vercel AI SDK with OpenRouter first, Gemini language fallback, and Hugging Face embeddings for RAG
+- AI: Vercel AI SDK with **Ollama + Gemma 4** (primary), OpenRouter and Gemini (fallbacks), and Hugging Face embeddings for RAG
 - Testing: Vitest, Testing Library
 - Monorepo: Turborepo, pnpm
 
@@ -60,6 +60,8 @@ Copy `.env.example` to `.env.local` in the repo root and fill in:
 
 ```bash
 DATABASE_URL=
+OLLAMA_BASE_URL=http://localhost:11434
+OLLAMA_MODEL=gemma4:latest
 OPENROUTER_API_KEY=
 OPENROUTER_MODEL=google/gemini-2.5-flash
 GEMINI_API_KEY=
@@ -70,12 +72,33 @@ API_PORT=3001
 NEXT_PUBLIC_API_BASE_URL=http://localhost:3001
 ```
 
-`OPENROUTER_API_KEY` is preferred for transcript summaries and answer generation.
-`GEMINI_API_KEY` is kept as the fallback language provider. RAG embeddings use
-Hugging Face `BAAI/bge-small-en-v1.5` and store 384-dimensional vectors in
-PostgreSQL.
+**Ollama Setup (Primary Model):**
+- The system uses **Ollama with Gemma 4** as the primary language model for meeting summarization
+- `OLLAMA_BASE_URL`: Points to the local Ollama API (default: `http://localhost:11434`)
+- `OLLAMA_MODEL`: Specifies the model (default: `gemma4:latest`)
+- Ollama provides fast, local inference without API dependencies
 
-### 3. Prepare PostgreSQL
+**Fallback Models:**
+- `OPENROUTER_API_KEY`: Optional fallback for transcript summaries (preferred if configured)
+- `GEMINI_API_KEY`: Fallback language provider
+- RAG embeddings use Hugging Face `BAAI/bge-small-en-v1.5` (384-dimensional vectors in PostgreSQL)
+
+### 3. Start Ollama
+
+Start the Ollama service with Gemma 4 model:
+
+```bash
+docker compose up -d ollama
+```
+
+This starts an Ollama container on port `11434`. The first run will download the Gemma 4 model (~9GB). The container includes a healthcheck that waits for the model to be ready.
+
+To verify Ollama is running:
+```bash
+curl http://localhost:11434/api/tags
+```
+
+### 4. Prepare PostgreSQL
 
 Start the included pgvector-enabled PostgreSQL service:
 
@@ -83,14 +106,14 @@ Start the included pgvector-enabled PostgreSQL service:
 docker compose up -d db
 ```
 
-### 4. Run database migrations
+### 5. Run database migrations
 
 ```bash
 pnpm db:generate
 pnpm db:migrate
 ```
 
-### 5. Start development
+### 6. Start development
 
 ```bash
 pnpm dev
