@@ -1,0 +1,5 @@
+ALICE: Hi everyone, good morning.
+BOB: Morning! Let's start the Q2 planning.
+ALICE: Great. What are our priorities?
+BOB: Performance and security.
+CHARLIE: I agree. Let's focus on those.

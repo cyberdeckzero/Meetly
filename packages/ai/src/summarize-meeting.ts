@@ -17,6 +17,7 @@ export async function summarizeMeeting(input: SummarizeMeetingInput) {
 
   for (const model of models) {
     try {
+      console.log(`\n📝 Attempting summarization with model: ${model.modelId}`);
       const result = await generateObject({
         model,
         schema: meetingSummarySchema,
@@ -24,8 +25,10 @@ export async function summarizeMeeting(input: SummarizeMeetingInput) {
         prompt: prompt.prompt,
       });
 
+      console.log(`✅ Summarization successful with ${model.modelId}`);
       return result.object;
     } catch (error) {
+      console.log(`❌ Model ${model.modelId} failed: ${error instanceof Error ? error.message : String(error)}`);
       lastError = error;
     }
   }
