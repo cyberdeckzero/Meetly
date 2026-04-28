@@ -1,5 +1,5 @@
 import { listMeetings } from "@meeting-intelligence/db";
-import { MainWorkspace } from "@/src/components/main-workspace";
+import { MainWorkspace } from "@/components/main-workspace";
 
 export const dynamic = "force-dynamic";
 

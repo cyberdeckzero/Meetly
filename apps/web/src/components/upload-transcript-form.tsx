@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { FormEvent, useState, useTransition } from "react";
-import { buildApiUrl } from "@/src/lib/api-client";
+import { buildApiUrl } from "@/lib/api-client";
 
 export function UploadTranscriptForm() {
   const router = useRouter();
