@@ -1,7 +1,7 @@
 "use client";
 
 import { FormEvent, useState, useTransition } from "react";
-import { buildApiUrl } from "@/src/lib/api-client";
+import { buildApiUrl } from "@/lib/api-client";
 
 type SearchAnswerPayload = {
   answer: string;
