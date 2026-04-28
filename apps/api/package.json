@@ -1,0 +1,27 @@
+{
+  "name": "@meeting-intelligence/api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx src/server.ts",
+    "start": "tsx src/server.ts",
+    "build": "tsc --noEmit",
+    "test": "vitest run",
+    "check-types": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@meeting-intelligence/ai": "workspace:*",
+    "@meeting-intelligence/db": "workspace:*",
+    "@meeting-intelligence/validation": "workspace:*",
+    "pdf-parse": "^1.1.1",
+    "tsx": "^4.20.6",
+    "zod": "^4.1.12"
+  },
+  "devDependencies": {
+    "@repo/typescript-config": "workspace:*",
+    "@types/node": "^22.15.3",
+    "typescript": "5.9.2",
+    "vitest": "^3.2.4"
+  }
+}

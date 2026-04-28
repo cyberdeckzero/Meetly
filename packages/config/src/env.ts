@@ -1,0 +1,91 @@
+import { existsSync, readFileSync } from "node:fs";
+import { dirname, join, parse as parsePath } from "node:path";
+import { parse as parseDotenv } from "dotenv";
+import { z } from "zod";
+
+const envSchema = z
+  .object({
+    DATABASE_URL: z.url(),
+    OLLAMA_BASE_URL: z.string().url().default("http://localhost:11434"),
+    OLLAMA_MODEL: z.string().min(1).default("gemma4:latest"),
+    OPENROUTER_API_KEY: z.string().min(1).optional(),
+    OPENROUTER_MODEL: z.string().min(1).default("google/gemini-2.5-flash"),
+    GEMINI_API_KEY: z.string().min(1).optional(),
+    GOOGLE_GENERATIVE_AI_API_KEY: z.string().min(1).optional(),
+    GEMINI_MODEL: z.string().min(1).default("gemini-2.5-flash"),
+    HUGGINGFACE_API_KEY: z.string().min(1),
+    EMBEDDING_MODEL: z.string().min(1).default("BAAI/bge-small-en-v1.5"),
+  });
+
+export type AppEnv = z.infer<typeof envSchema>;
+
+export function parseAppEnv(input: Record<string, string | undefined>) {
+  const normalizedInput = Object.fromEntries(
+    Object.entries(input).map(([key, value]) => [key, value?.trim() ? value : undefined]),
+  ) as Record<string, string | undefined>;
+  const geminiApiKey =
+    normalizedInput.GEMINI_API_KEY ?? normalizedInput.GOOGLE_GENERATIVE_AI_API_KEY;
+
+  return envSchema.parse({
+    ...normalizedInput,
+    GEMINI_API_KEY: geminiApiKey,
+    GOOGLE_GENERATIVE_AI_API_KEY:
+      normalizedInput.GOOGLE_GENERATIVE_AI_API_KEY ?? geminiApiKey,
+  });
+}
+
+let cachedEnv: AppEnv | null = null;
+let envFilesLoaded = false;
+
+function getAncestorDirectories(startDirectory: string) {
+  const directories: string[] = [];
+  let currentDirectory = startDirectory;
+
+  while (true) {
+    directories.unshift(currentDirectory);
+
+    const parentDirectory = dirname(currentDirectory);
+    if (parentDirectory === currentDirectory) {
+      return directories;
+    }
+
+    currentDirectory = parentDirectory;
+  }
+}
+
+export function loadAppEnvFiles(startDirectory = process.cwd()) {
+  if (envFilesLoaded) {
+    return;
+  }
+
+  const loadedValues: Record<string, string> = {};
+
+  for (const directory of getAncestorDirectories(startDirectory)) {
+    for (const fileName of [".env", ".env.local"]) {
+      const filePath = join(directory, fileName);
+
+      if (existsSync(filePath)) {
+        Object.assign(loadedValues, parseDotenv(readFileSync(filePath)));
+      }
+    }
+
+    if (parsePath(directory).base === "node_modules") {
+      break;
+    }
+  }
+
+  for (const [key, value] of Object.entries(loadedValues)) {
+    process.env[key] ??= value;
+  }
+
+  envFilesLoaded = true;
+}
+
+export function getAppEnv() {
+  loadAppEnvFiles();
+  cachedEnv ??= parseAppEnv(process.env);
+  if (cachedEnv.GEMINI_API_KEY) {
+    process.env.GOOGLE_GENERATIVE_AI_API_KEY ??= cachedEnv.GEMINI_API_KEY;
+  }
+  return cachedEnv;
+}

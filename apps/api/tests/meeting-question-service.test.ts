@@ -1,0 +1,64 @@
+import { beforeEach, describe, expect, test, vi } from "vitest";
+
+const embedDocuments = vi.fn();
+const answerMeetingQuestion = vi.fn();
+const findMeetingById = vi.fn();
+const searchMeetingDocuments = vi.fn();
+const searchMeetingDocumentsAcrossMeetings = vi.fn();
+
+vi.mock("@meeting-intelligence/ai", () => ({
+  embedDocuments,
+  answerMeetingQuestion,
+}));
+
+vi.mock("@meeting-intelligence/db", () => ({
+  findMeetingById,
+  searchMeetingDocuments,
+  searchMeetingDocumentsAcrossMeetings,
+}));
+
+describe("meeting question service", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.resetModules();
+    embedDocuments.mockResolvedValue([[0.11, 0.22]]);
+    findMeetingById.mockResolvedValue({ id: "meeting-1", title: "Budget review" });
+  });
+
+  test("returns not_found without model generation when global retrieval has no documents", async () => {
+    searchMeetingDocumentsAcrossMeetings.mockResolvedValue([]);
+    const { answerQuestionAcrossMeetings } = await import(
+      "../src/server/services/meeting-question-service"
+    );
+
+    await expect(
+      answerQuestionAcrossMeetings({
+        question: "Who owns the budget follow-up?",
+      }),
+    ).resolves.toEqual({
+      answer: "I could not find relevant meeting context for that question.",
+      answerStatus: "not_found",
+      citations: [],
+    });
+    expect(answerMeetingQuestion).not.toHaveBeenCalled();
+  });
+
+  test("returns not_found without model generation when a meeting has no retrieved documents", async () => {
+    searchMeetingDocuments.mockResolvedValue([]);
+    const { answerQuestionAboutMeeting } = await import(
+      "../src/server/services/meeting-question-service"
+    );
+
+    await expect(
+      answerQuestionAboutMeeting({
+        meetingId: "meeting-1",
+        question: "When is launch?",
+      }),
+    ).resolves.toEqual({
+      answer: "I could not find relevant meeting context for that question.",
+      answerStatus: "not_found",
+      citations: [],
+    });
+    expect(answerMeetingQuestion).not.toHaveBeenCalled();
+  });
+});
