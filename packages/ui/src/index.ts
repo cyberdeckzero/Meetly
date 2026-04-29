@@ -87,4 +87,4 @@ export { InfiniteMovingCards } from "./components/ui/infinite-moving-cards.js";
 export { FileUpload } from "./components/ui/file-upload.js";
 export { BackgroundBeams } from "./components/ui/background-beams.js";
 export { LampContainer } from "./components/ui/lamp.js";
-export { TypewriterEffect, TypewriterEffectSmooth } from "./components/ui/typewriter-effect.js";
+export { TypewriterEffect } from "./components/ui/typewriter-effect.js";
