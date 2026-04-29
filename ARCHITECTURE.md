@@ -8,8 +8,9 @@ The system is split into:
 
 - `apps/web`: Next.js frontend.
 - `apps/api`: standalone backend API and BullMQ worker.
+- `packages/auth`: Better Auth configuration and session management.
 - `packages/db`: PostgreSQL/pgvector schema and repositories.
-- `packages/ai`: summarization, embeddings, and RAG answer generation.
+- `packages/ai`: summarization, embeddings, and RAG answer generation with support for multiple providers (Ollama, OpenRouter, Gemini, OpenAI).
 - `packages/validation`: shared Zod schemas.
 - shared config, UI, lint, and TypeScript packages.
 
@@ -18,17 +19,17 @@ The system is split into:
 ```text
 Browser
   |
-  | upload transcript / ask question
+  | sign-in / upload / question
   v
-apps/web Next.js
+apps/web Next.js (Better Auth Client)
   |
-  | HTTP
+  | HTTP + Session Headers
   v
-apps/api HTTP server
+apps/api HTTP server (Better Auth Session Validation)
   |
   | create meeting row
   v
-PostgreSQL + pgvector
+PostgreSQL + pgvector (incl. Auth tables)
   |
   | enqueue background job
   v
@@ -38,8 +39,8 @@ Redis + BullMQ
   v
 apps/api worker
   |
-  | summarize with Ollama cloud model
-  | embed with Hugging Face
+  | summarize with LLM (Ollama / OpenRouter / Gemini)
+  | embed with retrieval model (Hugging Face / OpenAI)
   v
 PostgreSQL + pgvector
 ```
@@ -72,6 +73,7 @@ Summary engine generates:
   - formal key decisions
   - classified items
   - action items with owner/suggestedBy/committedBy/sourceQuote
+  via LLM (Ollama / OpenRouter / Gemini)
   |
   v
 Meeting is updated
@@ -81,8 +83,9 @@ Meeting is updated
 Transcript and generated artifacts are chunked
   |
   v
-Chunks are embedded with Hugging Face
-  model = BAAI/bge-small-en-v1.5
+Chunks are embedded with retrieval model
+  - Hugging Face (BAAI/bge-small-en-v1.5)
+  - OR OpenAI-compatible provider
   dimensions = 384
   |
   v
@@ -121,13 +124,13 @@ User asks a question
 Question is validated
   |
   v
-Question is embedded with Hugging Face
+Question is embedded with configured retrieval model
   |
   v
 PostgreSQL pgvector similarity search retrieves relevant meeting_documents
   |
   v
-Retrieved chunks are sent to the answer model
+Retrieved chunks are sent to the answer model (Ollama / OpenRouter / Gemini)
   |
   v
 LLM returns grounded answer with citations
@@ -135,8 +138,8 @@ LLM returns grounded answer with citations
 
 RAG uses two model categories:
 
-- Embedding model: Hugging Face `BAAI/bge-small-en-v1.5`.
-- Answer model: Ollama configured model, currently `gemma4:31b-cloud`.
+- Embedding model: Hugging Face `BAAI/bge-small-en-v1.5` (default) or OpenAI-compatible model.
+- Answer model: Configurable provider (Ollama, OpenRouter, or Gemini).
 
 ## AI Responsibilities
 
@@ -213,6 +216,15 @@ Important columns:
 - `embedding`: pgvector column with 384 dimensions.
 - `created_at`
 
+### Authentication Tables
+
+The system uses Better Auth for session management.
+
+- `users`: core user records.
+- `sessions`: active user sessions.
+- `accounts`: linked authentication accounts (email/password).
+- `verifications`: email verification tokens.
+
 ## Queue Architecture
 
 BullMQ + Redis handles asynchronous meeting processing.
@@ -269,6 +281,9 @@ AI prompts with untrusted-data boundaries
 
 Implemented controls:
 
+- **Authentication:** Better Auth handles secure email/password sign-in, session persistence, and CSRF protection.
+- **Session Enforcement:** The API validates session headers/cookies on all data-access routes.
+- **Authorization:** Meetings are currently public once uploaded, but the schema supports future multi-tenant isolation.
 - Upload validation checks file size, extension, MIME type, PDF magic bytes, and binary text payloads.
 - API route params and JSON bodies are validated before service calls.
 - Rate limiting uses Redis in runtime environments and an in-memory fallback for tests/local Redis failure.
@@ -284,6 +299,7 @@ The standalone API server handles:
 
 ```text
 GET  /health
+GET  /api/auth/* (Better Auth delegation)
 GET  /meetings
 POST /meetings
 POST /meetings/:meetingId/questions
@@ -291,7 +307,7 @@ POST /meetings/:meetingId/summary
 POST /search
 ```
 
-The frontend calls this API through `NEXT_PUBLIC_API_BASE_URL`, defaulting to `http://localhost:3001`.
+Auth routes and `/health` are public. All other data routes require a valid session.
 
 API request flow:
 
@@ -440,6 +456,14 @@ This runs:
 │   │       ├── ollama-provider.test.ts
 │   │       └── ollama-summary.test.ts
 │   │
+│   ├── auth
+│   │   ├── package.json
+│   │   ├── src
+│   │   │   ├── index.ts
+│   │   │   └── client.ts
+│   │   └── tests
+│   │       └── auth-config.test.ts
+│   │
 │   ├── config
 │   │   ├── package.json
 │   │   ├── src
@@ -506,10 +530,13 @@ This runs:
 
 ```text
 apps/web
-  UI, pages, client-side upload/question/search flows.
+  UI, pages, client-side upload/question/search flows, and auth client integration.
 
 apps/api
-  HTTP API, upload parsing, queue orchestration, worker execution.
+  HTTP API, upload parsing, queue orchestration, worker execution, and session validation.
+
+packages/auth
+  Better Auth configuration, handler, and shared auth client.
 
 packages/ai
   LLM calls, prompts, transcript summarization, embeddings, RAG answer generation.
@@ -534,3 +561,5 @@ packages/config
 - PostgreSQL + pgvector keeps relational meeting data and vector retrieval in one database.
 - RAG documents include transcript chunks and generated artifacts, not transcript chunks only.
 - The worker uses stable BullMQ job IDs to avoid duplicate processing for the same meeting.
+- **Authentication:** Better Auth is used as a shared package to ensure consistent session handling across the web app and the standalone API.
+- **AI Abstraction:** The `ai` package uses a provider-agnostic layer supporting Ollama, OpenRouter, Gemini, and OpenAI-compatible embeddings.
