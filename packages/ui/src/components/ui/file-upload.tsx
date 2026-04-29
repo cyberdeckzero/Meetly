@@ -53,7 +53,7 @@ export const FileUpload = ({
     multiple: false,
     noClick: true,
     onDrop: handleFileChange,
-    onDropRejected: (error) => {
+    onDropRejected: (error: any) => {
       console.log(error);
     },
   });
