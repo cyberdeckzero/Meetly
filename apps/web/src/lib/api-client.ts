@@ -36,6 +36,7 @@ export function buildApiUrl(path: string) {
 async function fetchApi<T>(path: string): Promise<T> {
   const response = await fetch(buildApiUrl(path), {
     cache: "no-store",
+    credentials: "include",
   });
 
   if (!response.ok) {

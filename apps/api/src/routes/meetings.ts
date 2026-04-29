@@ -12,9 +12,9 @@ import {
 } from "../middleware/validate-request";
 import { assertRateLimit, getRateLimitKey } from "../server/rate-limit";
 
-export async function handleMeetingsRequest(request: Request) {
+export async function handleMeetingsRequest(request: Request, userId: string) {
   if (request.method === "GET") {
-    return listMeetingsController();
+    return listMeetingsController(userId);
   }
 
   if (request.method !== "POST") {
@@ -28,13 +28,17 @@ export async function handleMeetingsRequest(request: Request) {
       windowMs: 60_000,
     });
 
-    return await createMeetingController(request);
+    return await createMeetingController(request, userId);
   } catch (error) {
     return errorResponse(error, "Unable to process meeting transcript.");
   }
 }
 
-export async function handleMeetingRequest(request: Request, meetingId: string) {
+export async function handleMeetingRequest(
+  request: Request,
+  meetingId: string,
+  userId: string,
+) {
   if (request.method !== "GET") {
     return methodNotAllowed();
   }
@@ -42,13 +46,17 @@ export async function handleMeetingRequest(request: Request, meetingId: string) 
   try {
     const params = validateRouteParams({ meetingId }, routeParamsSchema);
 
-    return await getMeetingController(params.meetingId);
+    return await getMeetingController(params.meetingId, userId);
   } catch (error) {
     return errorResponse(error, "Unable to load meeting.");
   }
 }
 
-export async function handleMeetingQuestionRequest(request: Request, meetingId: string) {
+export async function handleMeetingQuestionRequest(
+  request: Request,
+  meetingId: string,
+  userId: string,
+) {
   if (request.method !== "POST") {
     return methodNotAllowed();
   }
@@ -62,13 +70,17 @@ export async function handleMeetingQuestionRequest(request: Request, meetingId: 
 
     const params = validateRouteParams({ meetingId }, routeParamsSchema);
 
-    return await answerMeetingQuestionController(request, params.meetingId);
+    return await answerMeetingQuestionController(request, params.meetingId, userId);
   } catch (error) {
     return errorResponse(error, "Unable to answer meeting question.");
   }
 }
 
-export async function handleMeetingSummaryRequest(request: Request, meetingId: string) {
+export async function handleMeetingSummaryRequest(
+  request: Request,
+  meetingId: string,
+  userId: string,
+) {
   if (request.method !== "POST") {
     return methodNotAllowed();
   }
@@ -82,7 +94,7 @@ export async function handleMeetingSummaryRequest(request: Request, meetingId: s
 
     const params = validateRouteParams({ meetingId }, routeParamsSchema);
 
-    return await regenerateMeetingSummaryController(params.meetingId);
+    return await regenerateMeetingSummaryController(params.meetingId, userId);
   } catch (error) {
     return errorResponse(error, "Unable to regenerate meeting intelligence.");
   }

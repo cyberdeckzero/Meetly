@@ -8,15 +8,14 @@ type QuestionPanelProps = {
 };
 
 type AnswerPayload = {
+  status: "grounded" | "partial" | "not_found";
   answer: string;
-  answerStatus: "grounded" | "not_found";
   citations: Array<{
-    sourceDocumentId: string;
+    id: string;
     sourceRef?: string;
-    speaker?: string;
-    timestamp?: string;
-    supportingQuote: string;
+    quote: string;
   }>;
+  confidence: "high" | "medium" | "low";
 };
 
 export function QuestionPanel({ meetingId }: QuestionPanelProps) {
@@ -37,6 +36,7 @@ export function QuestionPanel({ meetingId }: QuestionPanelProps) {
         headers: {
           "content-type": "application/json",
         },
+        credentials: "include",
         body: JSON.stringify({ question }),
       });
 
@@ -85,20 +85,15 @@ export function QuestionPanel({ meetingId }: QuestionPanelProps) {
 
       {result ? (
         <div className="answer-card stack-sm">
-          <p className="status-inline">Status: {result.answerStatus}</p>
+          <p className="status-inline">Status: {result.status}</p>
           <p>{result.answer}</p>
           <div className="stack-sm">
             <h3>Citations</h3>
             <ul className="detail-list">
               {result.citations.map((citation) => (
-                <li key={`${citation.sourceDocumentId}-${citation.supportingQuote}`}>
-                  <strong>{citation.sourceRef ?? citation.sourceDocumentId}</strong>
-                  {citation.speaker || citation.timestamp ? (
-                    <span>
-                      {[citation.timestamp, citation.speaker].filter(Boolean).join(" · ")}
-                    </span>
-                  ) : null}
-                  <span>{citation.supportingQuote}</span>
+                <li key={`${citation.id}-${citation.quote}`}>
+                  <strong>{citation.sourceRef ?? citation.id}</strong>
+                  <span>{citation.quote}</span>
                 </li>
               ))}
             </ul>

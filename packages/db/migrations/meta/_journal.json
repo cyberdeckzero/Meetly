@@ -29,6 +29,13 @@
       "when": 1777378500000,
       "tag": "0003_add_summary_ready_status",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1777392000000,
+      "tag": "0004_add_better_auth_tables",
+      "breakpoints": true
     }
   ]
 }

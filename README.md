@@ -63,6 +63,13 @@ Copy `.env.example` to `.env.local` in the repo root and fill in:
 DATABASE_URL=
 REDIS_URL=redis://localhost:6379
 OLLAMA_BASE_URL=http://localhost:11434
+AI_SUMMARY_PROVIDER=ollama
+AI_SUMMARY_MODEL=gemma4:31b-cloud
+AI_ANSWER_PROVIDER=ollama
+AI_ANSWER_MODEL=gemma4:31b-cloud
+AI_EMBEDDING_PROVIDER=huggingface
+AI_EMBEDDING_MODEL=BAAI/bge-small-en-v1.5
+AI_EMBEDDING_DIMENSIONS=384
 OLLAMA_SUMMARY_MODEL=gemma4:31b-cloud
 OLLAMA_ANSWER_MODEL=gemma4:31b-cloud
 OPENROUTER_API_KEY=
@@ -75,16 +82,14 @@ API_PORT=3001
 NEXT_PUBLIC_API_BASE_URL=http://localhost:3001
 ```
 
-**Ollama Setup (Transcript Summaries):**
-- The system uses **Ollama with Gemma 4 cloud** for meeting summarization
-- `OLLAMA_BASE_URL`: Points to the local Ollama API (default: `http://localhost:11434`)
-- `OLLAMA_SUMMARY_MODEL`: Specifies the summary model (default: `gemma4:31b-cloud`)
-- `OLLAMA_ANSWER_MODEL`: Specifies the final RAG answer model (default: `gemma4:31b-cloud`)
-
-**Fallback Models:**
-- `OPENROUTER_API_KEY`: Available for non-Ollama language provider experiments
-- `GEMINI_API_KEY`: Available as an optional language provider
-- RAG embeddings use Hugging Face `BAAI/bge-small-en-v1.5` (384-dimensional vectors in PostgreSQL)
+**AI Model Setup:**
+- `AI_SUMMARY_PROVIDER` / `AI_ANSWER_PROVIDER`: `ollama`, `openrouter`, or `gemini`.
+- `AI_SUMMARY_MODEL` / `AI_ANSWER_MODEL`: model ids for the selected providers.
+- `AI_EMBEDDING_PROVIDER`: currently `huggingface`.
+- `AI_EMBEDDING_MODEL`: embedding model id.
+- `AI_EMBEDDING_DIMENSIONS`: must match the pgvector column dimensions. The current migrations use `384`.
+- `OLLAMA_SUMMARY_MODEL`, `OLLAMA_ANSWER_MODEL`, and `EMBEDDING_MODEL` remain supported as backwards-compatible fallbacks.
+- Custom providers can be injected in code with `createMeetingAiLayer` and `setMeetingAiLayer` from `@meeting-intelligence/ai`.
 
 ### 3. Start Ollama
 

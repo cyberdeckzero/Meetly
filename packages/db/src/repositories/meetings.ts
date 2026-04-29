@@ -1,4 +1,4 @@
-import { cosineDistance, desc, eq } from "drizzle-orm";
+import { and, cosineDistance, desc, eq } from "drizzle-orm";
 import type { MeetingActionItem, MeetingSummary } from "@meeting-intelligence/validation";
 import { getDb } from "../client";
 import {
@@ -16,7 +16,7 @@ export type MeetingDocumentKind =
 
 type CreateMeetingInput = Pick<
   NewMeetingRecord,
-  "title" | "sourceFileName" | "sourceFileType" | "transcript"
+  "userId" | "title" | "sourceFileName" | "sourceFileType" | "transcript"
 >;
 
 type SaveMeetingIntelligenceInput = {
@@ -107,14 +107,25 @@ export async function updateMeetingStatus(input: UpdateMeetingStatusInput) {
     .where(eq(meetings.id, input.meetingId));
 }
 
-export async function listMeetings() {
+export async function listMeetings(userId: string) {
   return getDb()
     .select()
     .from(meetings)
+    .where(eq(meetings.userId, userId))
     .orderBy(desc(meetings.createdAt));
 }
 
-export async function findMeetingById(meetingId: string) {
+export async function findMeetingById(meetingId: string, userId: string) {
+  const [meeting] = await getDb()
+    .select()
+    .from(meetings)
+    .where(and(eq(meetings.id, meetingId), eq(meetings.userId, userId)))
+    .limit(1);
+
+  return meeting ?? null;
+}
+
+export async function findMeetingByIdForProcessing(meetingId: string) {
   const [meeting] = await getDb()
     .select()
     .from(meetings)
@@ -144,6 +155,7 @@ export async function searchMeetingDocuments(
 }
 
 export async function searchMeetingDocumentsAcrossMeetings(
+  userId: string,
   queryEmbedding: number[],
   limit = 8,
 ) {
@@ -159,6 +171,7 @@ export async function searchMeetingDocumentsAcrossMeetings(
     })
     .from(meetingDocuments)
     .innerJoin(meetings, eq(meetingDocuments.meetingId, meetings.id))
+    .where(eq(meetings.userId, userId))
     .orderBy(cosineDistance(meetingDocuments.embedding, queryEmbedding))
     .limit(limit);
 }

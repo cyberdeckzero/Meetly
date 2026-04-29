@@ -6,10 +6,12 @@ import { answerQuestionAboutMeeting } from "../server/services/meeting-question-
 export async function answerMeetingQuestionController(
   request: Request,
   meetingId: string,
+  userId: string,
 ) {
   const body = await validateJsonBody(request, meetingQuestionInputSchema);
   const answer = await answerQuestionAboutMeeting({
     meetingId,
+    userId,
     question: body.question,
   });
 

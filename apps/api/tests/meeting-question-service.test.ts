@@ -33,11 +33,13 @@ describe("meeting question service", () => {
 
     await expect(
       answerQuestionAcrossMeetings({
+        userId: "user-1",
         question: "Who owns the budget follow-up?",
       }),
     ).resolves.toEqual({
       answer: "I could not find relevant meeting context for that question.",
-      answerStatus: "not_found",
+      status: "not_found",
+      confidence: "low",
       citations: [],
     });
     expect(answerMeetingQuestion).not.toHaveBeenCalled();
@@ -53,11 +55,13 @@ describe("meeting question service", () => {
     await expect(
       answerQuestionAboutMeeting({
         meetingId: "meeting-1",
+        userId: "user-1",
         question: "When is launch?",
       }),
     ).resolves.toEqual({
       answer: "I could not find relevant meeting context for that question.",
-      answerStatus: "not_found",
+      status: "not_found",
+      confidence: "low",
       citations: [],
     });
     expect(answerMeetingQuestion).not.toHaveBeenCalled();

@@ -18,6 +18,7 @@ beforeEach(() => {
   vi.resetModules();
   process.env.HUGGINGFACE_API_KEY = "hf-test-key";
   process.env.EMBEDDING_MODEL = "BAAI/bge-small-en-v1.5";
+  process.env.AI_EMBEDDING_DIMENSIONS = "2";
 });
 
 test("embedText uses Hugging Face feature extraction and normalizes vectors", async () => {
@@ -64,4 +65,15 @@ test("embedDocuments batches large document lists", async () => {
 
   expect(embeddings).toHaveLength(17);
   expect(featureExtraction).toHaveBeenCalledTimes(2);
+});
+
+test("embedDocuments rejects vectors that do not match the configured storage dimensions", async () => {
+  process.env.AI_EMBEDDING_DIMENSIONS = "384";
+  featureExtraction.mockResolvedValueOnce([[1, 0]]);
+
+  const { embedDocuments } = await import("../src/embed-documents");
+
+  await expect(embedDocuments(["first"])).rejects.toThrow(
+    "Embedding provider returned 2 dimensions, but 384 dimensions are configured",
+  );
 });

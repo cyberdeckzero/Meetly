@@ -2,7 +2,7 @@ import { searchMeetingsController } from "../controllers/search.controller";
 import { errorResponse, methodNotAllowed } from "../http";
 import { assertRateLimit, getRateLimitKey } from "../server/rate-limit";
 
-export async function handleSearchRequest(request: Request) {
+export async function handleSearchRequest(request: Request, userId: string) {
   if (request.method !== "POST") {
     return methodNotAllowed();
   }
@@ -14,7 +14,7 @@ export async function handleSearchRequest(request: Request) {
       windowMs: 60_000,
     });
 
-    return await searchMeetingsController(request);
+    return await searchMeetingsController(request, userId);
   } catch (error) {
     return errorResponse(error, "Unable to search meetings right now.");
   }

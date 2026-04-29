@@ -48,7 +48,7 @@ export function MeetingSummaryView({ status, summary }: MeetingSummaryViewProps)
           ) : (
             <ul className="detail-list">
               {summary.keyDecisions.map((decision) => (
-                <li key={decision}>{decision}</li>
+                <li key={decision.decision}>{decision.decision}</li>
               ))}
             </ul>
           )}

@@ -1,17 +1,16 @@
+"use client";
+
 import * as React from "react";
 import { Slot } from "@radix-ui/react-slot";
-import {
-  Controller,
-  ControllerProps,
-  FieldPath,
-  FieldValues,
-  FormProvider,
-  useFormContext,
-} from "react-hook-form";
+import * as ReactHookForm from "react-hook-form";
 
 import { cn } from "../../lib/utils.js";
 
-const Form = FormProvider;
+const Form = ReactHookForm.FormProvider;
+const { Controller, useFormContext } = ReactHookForm;
+type FieldValues = ReactHookForm.FieldValues;
+type FieldPath<T extends FieldValues> = ReactHookForm.FieldPath<T>;
+type ControllerProps<T extends FieldValues, N extends FieldPath<T>> = ReactHookForm.ControllerProps<T, N>;
 
 interface FormFieldContextValue<
   TFieldValues extends FieldValues = FieldValues,
