@@ -59,3 +59,32 @@ export {
   DropdownMenuSubTrigger,
   DropdownMenuRadioGroup,
 } from "./components/ui/dropdown-menu.js";
+
+// NEW COMPONENTS
+export { Label } from "./components/ui/label.js";
+export { Checkbox } from "./components/ui/checkbox.js";
+export { Textarea } from "./components/ui/textarea.js";
+export { Switch } from "./components/ui/switch.js";
+export { Popover, PopoverTrigger, PopoverContent } from "./components/ui/popover.js";
+export {
+  Select,
+  SelectGroup,
+  SelectValue,
+  SelectTrigger,
+  SelectContent,
+  SelectItem,
+} from "./components/ui/select.js";
+export { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from "./components/ui/tooltip.js";
+export { ScrollArea, ScrollBar } from "./components/ui/scroll-area.js";
+
+// ACETERNITY COMPONENTS
+export { Spotlight } from "./components/ui/spotlight.js";
+export { FlipWords } from "./components/ui/flip-words.js";
+export { BentoGrid, BentoGridItem } from "./components/ui/bento-grid.js";
+export { HoverBorderGradient } from "./components/ui/hover-border-gradient.js";
+export { TextGenerateEffect } from "./components/ui/text-generate-effect.js";
+export { InfiniteMovingCards } from "./components/ui/infinite-moving-cards.js";
+export { FileUpload } from "./components/ui/file-upload.js";
+export { BackgroundBeams } from "./components/ui/background-beams.js";
+export { LampContainer } from "./components/ui/lamp.js";
+export { TypewriterEffect, TypewriterEffectSmooth } from "./components/ui/typewriter-effect.js";
