@@ -17,3 +17,21 @@ vi.mock("next/navigation", () => ({
   redirect: vi.fn(),
   notFound: vi.fn(),
 }));
+
+class MockIntersectionObserver implements IntersectionObserver {
+  readonly root = null;
+  readonly rootMargin = "";
+  readonly thresholds = [];
+
+  disconnect() {}
+
+  observe() {}
+
+  takeRecords() {
+    return [];
+  }
+
+  unobserve() {}
+}
+
+vi.stubGlobal("IntersectionObserver", MockIntersectionObserver);

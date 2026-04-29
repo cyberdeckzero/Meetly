@@ -8,6 +8,8 @@
     ],
     "baseUrl": ".",
     "paths": {
+      "@/app/*": ["./app/*"],
+      "@/src/*": ["./src/*"],
       "@/*": ["./src/*"]
     },
     "types": ["vitest/globals"],
