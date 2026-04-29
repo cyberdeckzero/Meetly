@@ -1,5 +1,5 @@
 import { meetingSummarySchema, type MeetingSummary } from "@meeting-intelligence/validation";
-import { mergeSummariesWithOllama, summarizeTranscriptWithOllama } from "./summarize-with-ollama";
+import { getMeetingAiLayer } from "./ai-layer";
 
 type SummarizeMeetingInput = {
   transcript: string;
@@ -92,7 +92,7 @@ function combineChunkSummaries(summaries: MeetingSummary[]): MeetingSummary {
     executiveSummary,
     keyDecisions: uniqueBy(
       summaries.flatMap((summary) => summary.keyDecisions),
-      (decision) => decision,
+      (decision) => `${decision.decision}:${decision.owner}:${decision.sourceQuote}`,
       MAX_KEY_DECISIONS,
     ),
     classifiedItems: uniqueBy(
@@ -119,7 +119,7 @@ async function mergeSummaries(summaries: MeetingSummary[]): Promise<MeetingSumma
   if (summaries.length === 1) return firstSummary;
 
   try {
-    return await mergeSummariesWithOllama(summaries);
+    return await getMeetingAiLayer().mergeSummaries(summaries);
   } catch (mergeError) {
     console.warn(
       "Summary merge failed; preserving all chunk summaries with deterministic fallback.",
@@ -130,6 +130,7 @@ async function mergeSummaries(summaries: MeetingSummary[]): Promise<MeetingSumma
 }
 
 export async function summarizeMeeting(input: SummarizeMeetingInput) {
+  const ai = getMeetingAiLayer();
   const transcript = input.transcript;
   const chunks = splitTranscriptIntoChunks(transcript);
 
@@ -137,14 +138,14 @@ export async function summarizeMeeting(input: SummarizeMeetingInput) {
     const chunkSummaries = await mapWithConcurrency(
       chunks,
       SUMMARY_CHUNK_CONCURRENCY,
-      summarizeTranscriptWithOllama,
+      ai.summarizeTranscript,
     );
 
     return meetingSummarySchema.parse(await mergeSummaries(chunkSummaries));
   }
 
   try {
-    return await summarizeTranscriptWithOllama(transcript);
+    return await ai.summarizeTranscript(transcript);
   } catch (error) {
     const errorMsg = error instanceof Error ? error.message : String(error);
     if (
@@ -160,7 +161,7 @@ export async function summarizeMeeting(input: SummarizeMeetingInput) {
   const chunkSummaries = await mapWithConcurrency(
     chunks,
     SUMMARY_CHUNK_CONCURRENCY,
-    summarizeTranscriptWithOllama,
+    ai.summarizeTranscript,
   );
 
   return meetingSummarySchema.parse(await mergeSummaries(chunkSummaries));

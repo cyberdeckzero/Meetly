@@ -19,11 +19,12 @@ test("answerMeetingQuestion uses Ollama Gemma for the final RAG answer", async (
       message: {
         content: JSON.stringify({
           answer: "Hosts should use co-host instead of transferring host.",
-          answerStatus: "grounded",
+          status: "grounded",
+          confidence: "high",
           citations: [
             {
-              sourceDocumentId: "doc-1",
-              supportingQuote: "co host is always the best thing to do",
+              id: "doc-1",
+              quote: "co host is always the best thing to do",
             },
           ],
         }),
@@ -51,8 +52,9 @@ test("answerMeetingQuestion uses Ollama Gemma for the final RAG answer", async (
       body: expect.stringContaining('"model":"gemma4:31b-cloud"'),
     }),
   );
-  expect(answer.answerStatus).toBe("grounded");
-  expect(answer.citations[0]?.sourceDocumentId).toBe("doc-1");
+  expect(answer.status).toBe("grounded");
+  expect(answer.confidence).toBe("high");
+  expect(answer.citations[0]?.id).toBe("doc-1");
 });
 
 test("answerMeetingQuestion sends Ollama API key only to direct Ollama cloud host", async () => {
@@ -65,7 +67,8 @@ test("answerMeetingQuestion sends Ollama API key only to direct Ollama cloud hos
       message: {
         content: JSON.stringify({
           answer: "Hosts should use co-host.",
-          answerStatus: "grounded",
+          status: "grounded",
+          confidence: "medium",
           citations: [],
         }),
       },

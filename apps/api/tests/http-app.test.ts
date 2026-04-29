@@ -7,6 +7,8 @@ const enqueueMeetingProcessing = vi.fn();
 const answerQuestionAcrossMeetings = vi.fn();
 const answerQuestionAboutMeeting = vi.fn();
 const regenerateMeetingIntelligence = vi.fn();
+const getSessionFromHeaders = vi.fn();
+const authHandler = vi.fn();
 
 vi.mock("@meeting-intelligence/db", () => ({
   findMeetingById,
@@ -27,10 +29,22 @@ vi.mock("../src/server/services/meeting-question-service", () => ({
   answerQuestionAboutMeeting,
 }));
 
+vi.mock("@meeting-intelligence/auth", () => ({
+  getSessionFromHeaders,
+  auth: {
+    handler: authHandler,
+  },
+}));
+
 describe("standalone API app", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.resetModules();
+    getSessionFromHeaders.mockResolvedValue({
+      user: { id: "user-1", email: "user@example.com", name: "User" },
+      session: { id: "session-1" },
+    });
+    authHandler.mockResolvedValue(new Response(JSON.stringify({ ok: true }), { status: 200 }));
   });
 
   test("responds to health checks", async () => {
@@ -40,6 +54,28 @@ describe("standalone API app", () => {
 
     expect(response.status).toBe(200);
     await expect(response.json()).resolves.toEqual({ status: "ok" });
+    expect(getSessionFromHeaders).not.toHaveBeenCalled();
+  });
+
+  test("delegates Better Auth API routes before app auth checks", async () => {
+    const { handleApiRequest } = await import("../src/app");
+
+    const response = await handleApiRequest(new Request("http://localhost:3001/api/auth/ok"));
+
+    expect(response.status).toBe(200);
+    expect(authHandler).toHaveBeenCalledTimes(1);
+    expect(getSessionFromHeaders).not.toHaveBeenCalled();
+  });
+
+  test("rejects app routes without a session", async () => {
+    getSessionFromHeaders.mockResolvedValue(null);
+    const { handleApiRequest } = await import("../src/app");
+
+    const response = await handleApiRequest(new Request("http://localhost:3001/meetings"));
+
+    expect(response.status).toBe(401);
+    await expect(response.json()).resolves.toEqual({ error: "Unauthorized." });
+    expect(listMeetings).not.toHaveBeenCalled();
   });
 
   test("lists meetings from the standalone app", async () => {
@@ -52,6 +88,7 @@ describe("standalone API app", () => {
     await expect(response.json()).resolves.toEqual({
       meetings: [{ id: "meeting-1", title: "Weekly planning" }],
     });
+    expect(listMeetings).toHaveBeenCalledWith("user-1");
   });
 
   test("loads one meeting from the standalone app", async () => {
@@ -90,7 +127,10 @@ describe("standalone API app", () => {
     await expect(response.json()).resolves.toEqual({
       meeting: { id: "meeting-2", title: "Quarterly review", status: "processing" },
     });
-    expect(createMeetingFromUpload).toHaveBeenCalledTimes(1);
+    expect(createMeetingFromUpload).toHaveBeenCalledWith({
+      file: expect.any(File),
+      userId: "user-1",
+    });
     expect(enqueueMeetingProcessing).toHaveBeenCalledWith("meeting-2");
   });
 
@@ -117,9 +157,10 @@ describe("standalone API app", () => {
 
   test("answers global meeting search questions", async () => {
     answerQuestionAcrossMeetings.mockResolvedValue({
+      status: "grounded",
       answer: "Sarah owns the budget follow-up.",
-      answerStatus: "grounded",
       citations: [],
+      confidence: "high",
     });
     const { handleApiRequest } = await import("../src/app");
 
@@ -134,12 +175,14 @@ describe("standalone API app", () => {
     expect(response.status).toBe(200);
     await expect(response.json()).resolves.toEqual({
       answer: {
+        status: "grounded",
         answer: "Sarah owns the budget follow-up.",
-        answerStatus: "grounded",
         citations: [],
+        confidence: "high",
       },
     });
     expect(answerQuestionAcrossMeetings).toHaveBeenCalledWith({
+      userId: "user-1",
       question: "Who owns the budget follow-up?",
     });
   });
@@ -147,9 +190,10 @@ describe("standalone API app", () => {
   test("answers questions for a specific meeting", async () => {
     const meetingId = "11111111-1111-4111-8111-111111111111";
     answerQuestionAboutMeeting.mockResolvedValue({
+      status: "grounded",
       answer: "The launch moved to May 15.",
-      answerStatus: "grounded",
       citations: [],
+      confidence: "high",
     });
     const { handleApiRequest } = await import("../src/app");
 
@@ -164,6 +208,7 @@ describe("standalone API app", () => {
     expect(response.status).toBe(200);
     expect(answerQuestionAboutMeeting).toHaveBeenCalledWith({
       meetingId,
+      userId: "user-1",
       question: "When is launch?",
     });
   });

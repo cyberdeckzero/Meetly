@@ -21,6 +21,7 @@ test("question-answer prompt requires citations and refusal when context is miss
 
   expect(prompt.system).toMatch(/cite/i);
   expect(prompt.system).toMatch(/if the answer is not in context, say so/i);
+  expect(prompt.system).toContain("{ status, answer, citations, confidence }");
 });
 
 test("question-answer prompt preserves attribution metadata", () => {
@@ -40,5 +41,5 @@ test("question-answer prompt preserves attribution metadata", () => {
   expect(prompt.system).toMatch(/committed/i);
   expect(prompt.system).toMatch(/timestamp/i);
   expect(prompt.prompt).toContain("Clint Smeltzer");
-  expect(prompt.prompt).toContain("00:00:11.880 --> 00:00:26.460");
+  expect(prompt.prompt).toContain("00:00:11.880 --&gt; 00:00:26.460");
 });

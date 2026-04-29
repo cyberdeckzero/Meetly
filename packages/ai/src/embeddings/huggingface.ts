@@ -29,7 +29,7 @@ export async function embedTexts(texts: string[]): Promise<number[][]> {
   const env = getAppEnv();
   const inputs = texts.length === 1 ? texts[0]! : texts;
   const result = await getHfClient().featureExtraction({
-    model: env.EMBEDDING_MODEL,
+    model: env.AI_EMBEDDING_MODEL ?? env.EMBEDDING_MODEL,
     inputs,
   });
 

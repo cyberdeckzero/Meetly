@@ -17,8 +17,18 @@ const envSchema = z
     GEMINI_API_KEY: z.string().min(1).optional(),
     GOOGLE_GENERATIVE_AI_API_KEY: z.string().min(1).optional(),
     GEMINI_MODEL: z.string().min(1).default("gemini-2.5-flash"),
+    AI_SUMMARY_PROVIDER: z.enum(["ollama", "openrouter", "gemini"]).optional(),
+    AI_SUMMARY_MODEL: z.string().min(1).optional(),
+    AI_ANSWER_PROVIDER: z.enum(["ollama", "openrouter", "gemini"]).optional(),
+    AI_ANSWER_MODEL: z.string().min(1).optional(),
+    AI_EMBEDDING_PROVIDER: z.enum(["huggingface"]).default("huggingface"),
+    AI_EMBEDDING_MODEL: z.string().min(1).optional(),
+    AI_EMBEDDING_DIMENSIONS: z.coerce.number().int().positive().default(384),
     HUGGINGFACE_API_KEY: z.string().min(1),
     EMBEDDING_MODEL: z.string().min(1).default("BAAI/bge-small-en-v1.5"),
+    BETTER_AUTH_SECRET: z.string().min(32).optional(),
+    BETTER_AUTH_URL: z.string().url().default("http://localhost:3000"),
+    BETTER_AUTH_TRUSTED_ORIGINS: z.string().optional(),
   });
 
 export type AppEnv = z.infer<typeof envSchema>;

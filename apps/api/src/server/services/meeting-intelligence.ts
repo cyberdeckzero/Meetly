@@ -1,6 +1,6 @@
 import {
   createMeeting,
-  findMeetingById,
+  findMeetingByIdForProcessing,
   saveMeetingIntelligence,
   saveMeetingSummary,
   updateMeetingStatus,
@@ -14,6 +14,7 @@ import { getSafeLogError } from "../../security/errors";
 
 type ProcessMeetingUploadInput = {
   file: File;
+  userId: string;
 };
 
 type BuildMeetingDocumentInput = {
@@ -52,10 +53,15 @@ function buildMeetingDocuments(input: BuildMeetingDocumentInput): MeetingDocumen
     ...input.summary.keyDecisions.map((decision, index) => ({
       kind: "decision" as const,
       sourceRef: `decision:${index + 1}`,
-      content: decision,
+      content: [
+        `Decision: ${decision.decision}.`,
+        `Owner: ${decision.owner}.`,
+        `Confidence: ${decision.confidence}.`,
+        `Evidence: ${decision.sourceQuote}`,
+      ].join(" "),
     })),
     ...(input.summary.classifiedItems ?? []).map((item, index) => ({
-      kind: item.type === "action_item" ? ("action_item" as const) : ("decision" as const),
+      kind: "decision" as const,
       sourceRef: `${item.type}:${index + 1}`,
       content: [
         `Type: ${item.type}.`,
@@ -63,6 +69,7 @@ function buildMeetingDocuments(input: BuildMeetingDocumentInput): MeetingDocumen
         item.owner ? `Owner: ${item.owner}.` : "",
         item.suggestedBy ? `Suggested by: ${item.suggestedBy}.` : "",
         item.committedBy ? `Committed by: ${item.committedBy}.` : "",
+        `Confidence: ${item.confidence}.`,
         `Evidence: ${item.sourceQuote}`,
       ]
         .filter(Boolean)
@@ -76,7 +83,9 @@ function buildMeetingDocuments(input: BuildMeetingDocumentInput): MeetingDocumen
         actionItem.suggestedBy ? `Suggested by: ${actionItem.suggestedBy}.` : "",
         actionItem.committedBy ? `Committed by: ${actionItem.committedBy}.` : "",
         `Deadline: ${actionItem.deadline}.`,
+        `Deadline type: ${actionItem.deadlineType}.`,
         `Status: ${actionItem.status}.`,
+        `Confidence: ${actionItem.confidence}.`,
         `Evidence: ${actionItem.sourceQuote}`,
       ]
         .filter(Boolean)
@@ -102,7 +111,7 @@ export async function processMeetingUpload(input: ProcessMeetingUploadInput) {
 
   await processMeetingIntelligence(meeting.id);
 
-  const storedMeeting = await findMeetingById(meeting.id);
+  const storedMeeting = await findMeetingByIdForProcessing(meeting.id);
 
   if (!storedMeeting) {
     throw new Error("Meeting was created but could not be reloaded.");
@@ -119,6 +128,7 @@ export async function createMeetingFromUpload(input: ProcessMeetingUploadInput) 
   }
 
   const meeting = await createMeeting({
+    userId: input.userId,
     title: createMeetingTitleFromFileName(input.file.name),
     sourceFileName: input.file.name,
     sourceFileType: input.file.type,
@@ -129,7 +139,7 @@ export async function createMeetingFromUpload(input: ProcessMeetingUploadInput) 
 }
 
 export async function processMeetingIntelligence(meetingId: string) {
-  const meeting = await findMeetingById(meetingId);
+  const meeting = await findMeetingByIdForProcessing(meetingId);
 
   if (!meeting) {
     throw new Error("Meeting not found.");
@@ -184,7 +194,7 @@ export async function processMeetingIntelligence(meetingId: string) {
 export async function regenerateMeetingIntelligence(meetingId: string) {
   await processMeetingIntelligence(meetingId);
 
-  const refreshedMeeting = await findMeetingById(meetingId);
+  const refreshedMeeting = await findMeetingByIdForProcessing(meetingId);
 
   if (!refreshedMeeting) {
     throw new Error("Meeting was summarized but could not be reloaded.");

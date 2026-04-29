@@ -70,10 +70,12 @@ This keeps frontend rendering separate from API/runtime concerns while still sha
 - Package: `packages/ai`
 - Responsibilities:
   - own model configuration
-  - prefer OpenRouter for language generation
-  - fall back to Gemini for language generation
-  - use Hugging Face `BAAI/bge-small-en-v1.5` for RAG embeddings
-  - keep embeddings at 384 output dimensions for pgvector compatibility
+  - expose provider interfaces for summary generation, RAG answer generation, and embeddings
+  - route language generation through `ollama`, `openrouter`, or `gemini` using generic `AI_*` env vars
+  - allow programmatic custom providers through `createMeetingAiLayer`
+  - allow process-level provider injection through `setMeetingAiLayer`
+  - use Hugging Face embeddings by default
+  - validate embedding dimensions against the configured pgvector storage dimension
   - define prompts
   - enforce structured outputs through schemas
   - generate embeddings and grounded answers

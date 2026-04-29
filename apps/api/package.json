@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@meeting-intelligence/ai": "workspace:*",
+    "@meeting-intelligence/auth": "workspace:*",
     "@meeting-intelligence/config": "workspace:*",
     "@meeting-intelligence/db": "workspace:*",
     "@meeting-intelligence/validation": "workspace:*",

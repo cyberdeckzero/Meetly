@@ -21,14 +21,32 @@ test("summarizeMeeting uses Ollama for transcript summarization", async () => {
       message: {
         content: JSON.stringify({
           executiveSummary: "The board reviewed safety warnings.",
-          keyDecisions: ["Continue warning review"],
+          keyDecisions: [
+            {
+              decision: "Continue warning review",
+              owner: "Board staff",
+              sourceQuote: "reviewed safety warnings",
+              confidence: "high",
+            },
+          ],
+          classifiedItems: [
+            {
+              type: "risk",
+              text: "Safety warnings may need clearer language.",
+              owner: "Board staff",
+              sourceQuote: "safety warnings",
+              confidence: "medium",
+            },
+          ],
           actionItems: [
             {
               owner: "Board staff",
               task: "Prepare updated warning language",
               deadline: "unspecified",
+              deadlineType: "unspecified",
               status: "open",
               sourceQuote: "fancy new warnings",
+              confidence: "high",
             },
           ],
         }),
@@ -50,7 +68,8 @@ test("summarizeMeeting uses Ollama for transcript summarization", async () => {
     }),
   );
   expect(summary.executiveSummary).toBe("The board reviewed safety warnings.");
-  expect(summary.keyDecisions).toEqual(["Continue warning review"]);
+  expect(summary.keyDecisions[0]?.decision).toBe("Continue warning review");
+  expect(summary.classifiedItems[0]?.type).toBe("risk");
 });
 
 test("summarizeMeeting sends Ollama API key only to direct Ollama cloud host", async () => {
@@ -64,6 +83,7 @@ test("summarizeMeeting sends Ollama API key only to direct Ollama cloud host", a
         content: JSON.stringify({
           executiveSummary: "The board reviewed safety warnings.",
           keyDecisions: [],
+          classifiedItems: [],
           actionItems: [],
         }),
       },
@@ -95,7 +115,15 @@ test("summarizeMeeting chunks long transcripts before calling Ollama", async () 
         message: {
           content: JSON.stringify({
             executiveSummary: "First half.",
-            keyDecisions: ["First decision"],
+            keyDecisions: [
+              {
+                decision: "First decision",
+                owner: "Team",
+                sourceQuote: "first decision",
+                confidence: "high",
+              },
+            ],
+            classifiedItems: [],
             actionItems: [],
           }),
         },
@@ -107,7 +135,15 @@ test("summarizeMeeting chunks long transcripts before calling Ollama", async () 
         message: {
           content: JSON.stringify({
             executiveSummary: "Second half.",
-            keyDecisions: ["Second decision"],
+            keyDecisions: [
+              {
+                decision: "Second decision",
+                owner: "Team",
+                sourceQuote: "second decision",
+                confidence: "medium",
+              },
+            ],
+            classifiedItems: [],
             actionItems: [],
           }),
         },
@@ -119,7 +155,21 @@ test("summarizeMeeting chunks long transcripts before calling Ollama", async () 
         message: {
           content: JSON.stringify({
             executiveSummary: "Merged summary.",
-            keyDecisions: ["First decision", "Second decision"],
+            keyDecisions: [
+              {
+                decision: "First decision",
+                owner: "Team",
+                sourceQuote: "first decision",
+                confidence: "high",
+              },
+              {
+                decision: "Second decision",
+                owner: "Team",
+                sourceQuote: "second decision",
+                confidence: "medium",
+              },
+            ],
+            classifiedItems: [],
             actionItems: [],
           }),
         },
@@ -145,13 +195,21 @@ test("summarizeMeeting preserves all chunk action items when merge fails", async
         message: {
           content: JSON.stringify({
             executiveSummary: "First part covered login guidance.",
-            keyDecisions: ["Use browser login"],
+            keyDecisions: [
+              {
+                decision: "Use browser login",
+                owner: "Board members",
+                sourceQuote: "Use browser login",
+                confidence: "high",
+              },
+            ],
             classifiedItems: [
               {
                 type: "instruction",
                 text: "Use zoom.com to start meetings.",
                 owner: "Board members",
                 sourceQuote: "go to zoom.com",
+                confidence: "high",
               },
             ],
             actionItems: [
@@ -159,8 +217,10 @@ test("summarizeMeeting preserves all chunk action items when merge fails", async
                 owner: "Michael",
                 task: "Send CB3 login information",
                 deadline: "today",
+                deadlineType: "explicit",
                 status: "open",
                 sourceQuote: "I'll send the login information",
+                confidence: "high",
               },
             ],
           }),
@@ -176,12 +236,13 @@ test("summarizeMeeting preserves all chunk action items when merge fails", async
             keyDecisions: [],
             classifiedItems: [
               {
-                type: "action_item",
+                type: "follow_up",
                 text: "Display the Zoom introduction guide.",
                 owner: "Michael",
                 suggestedBy: "Clint Smeltzer",
                 committedBy: "Michael",
                 sourceQuote: "I'll do that for the other two meetings this week.",
+                confidence: "high",
               },
             ],
             actionItems: [
@@ -191,8 +252,10 @@ test("summarizeMeeting preserves all chunk action items when merge fails", async
                 committedBy: "Michael",
                 task: "Display the Zoom introduction guide",
                 deadline: "this week",
+                deadlineType: "explicit",
                 status: "open",
                 sourceQuote: "I'll do that for the other two meetings this week.",
+                confidence: "high",
               },
             ],
           }),

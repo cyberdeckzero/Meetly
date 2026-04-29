@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
 const createMeeting = vi.fn();
-const findMeetingById = vi.fn();
+const findMeetingByIdForProcessing = vi.fn();
 const saveMeetingIntelligence = vi.fn();
 const saveMeetingSummary = vi.fn();
 const updateMeetingStatus = vi.fn();
@@ -12,7 +12,7 @@ const chunkTranscript = vi.fn();
 
 vi.mock("@meeting-intelligence/db", () => ({
   createMeeting,
-  findMeetingById,
+  findMeetingByIdForProcessing,
   saveMeetingIntelligence,
   saveMeetingSummary,
   updateMeetingStatus,
@@ -39,7 +39,15 @@ describe("meeting intelligence service", () => {
     extractTranscriptFromUpload.mockResolvedValue("Transcript");
     summarizeMeeting.mockResolvedValue({
       executiveSummary: "Budget was reviewed.",
-      keyDecisions: ["Budget approved"],
+      keyDecisions: [
+        {
+          decision: "Budget approved",
+          owner: "Finance",
+          sourceQuote: "budget approved",
+          confidence: "high",
+        },
+      ],
+      classifiedItems: [],
       actionItems: [],
     });
     chunkTranscript.mockReturnValue([
@@ -49,7 +57,7 @@ describe("meeting intelligence service", () => {
         content: "Transcript content",
       },
     ]);
-    findMeetingById.mockResolvedValue({ id: "meeting-1", status: "ready" });
+    findMeetingByIdForProcessing.mockResolvedValue({ id: "meeting-1", status: "ready" });
   });
 
   test("fails before persistence when embeddings do not cover every document", async () => {
@@ -59,6 +67,7 @@ describe("meeting intelligence service", () => {
     await expect(
       processMeetingUpload({
         file: new File(["notes"], "notes.txt", { type: "text/plain" }),
+        userId: "user-1",
       }),
     ).rejects.toThrow("Embedding provider returned 1 embeddings for 3 documents.");
 
@@ -67,7 +76,15 @@ describe("meeting intelligence service", () => {
       meetingId: "meeting-1",
       summary: {
         executiveSummary: "Budget was reviewed.",
-        keyDecisions: ["Budget approved"],
+        keyDecisions: [
+          {
+            decision: "Budget approved",
+            owner: "Finance",
+            sourceQuote: "budget approved",
+            confidence: "high",
+          },
+        ],
+        classifiedItems: [],
         actionItems: [],
       },
     });
@@ -85,10 +102,12 @@ describe("meeting intelligence service", () => {
     await expect(
       createMeetingFromUpload({
         file: new File(["notes"], "notes.txt", { type: "text/plain" }),
+        userId: "user-1",
       }),
     ).resolves.toEqual({ id: "meeting-1" });
 
     expect(createMeeting).toHaveBeenCalledWith({
+      userId: "user-1",
       title: "notes",
       sourceFileName: "notes.txt",
       sourceFileType: "text/plain",

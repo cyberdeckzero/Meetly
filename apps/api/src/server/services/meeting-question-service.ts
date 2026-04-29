@@ -14,8 +14,9 @@ const PROMPT_INJECTION_PATTERNS = [
 
 const NO_CONTEXT_ANSWER: MeetingAnswer = {
   answer: "I could not find relevant meeting context for that question.",
-  answerStatus: "not_found",
+  status: "not_found",
   citations: [],
+  confidence: "low",
 };
 
 export function sanitizeQuestionInput(question: string) {
@@ -27,6 +28,7 @@ export function sanitizeQuestionInput(question: string) {
 
 type AnswerQuestionAboutMeetingInput = {
   meetingId: string;
+  userId: string;
   question: string;
 };
 
@@ -39,7 +41,7 @@ export async function answerQuestionAboutMeeting(input: AnswerQuestionAboutMeeti
     throw new Error(parsed.error.issues[0]?.message ?? "Invalid question.");
   }
 
-  const meeting = await findMeetingById(input.meetingId);
+  const meeting = await findMeetingById(input.meetingId, input.userId);
 
   if (!meeting) {
     throw new Error("Meeting not found.");
@@ -64,6 +66,7 @@ export async function answerQuestionAboutMeeting(input: AnswerQuestionAboutMeeti
 }
 
 type AnswerQuestionAcrossMeetingsInput = {
+  userId: string;
   question: string;
 };
 
@@ -77,7 +80,11 @@ export async function answerQuestionAcrossMeetings(input: AnswerQuestionAcrossMe
   }
 
   const queryEmbedding = await embedQuery(parsed.data.question);
-  const documents = await searchMeetingDocumentsAcrossMeetings(queryEmbedding, 8);
+  const documents = await searchMeetingDocumentsAcrossMeetings(
+    input.userId,
+    queryEmbedding,
+    8,
+  );
 
   if (documents.length === 0) {
     return NO_CONTEXT_ANSWER;

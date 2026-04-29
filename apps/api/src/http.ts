@@ -5,9 +5,10 @@ type JsonResponseInit = ResponseInit & {
 };
 
 const DEFAULT_CORS_HEADERS = {
-  "access-control-allow-origin": "*",
+  "access-control-allow-origin": process.env.BETTER_AUTH_URL ?? "http://localhost:3000",
   "access-control-allow-methods": "GET,POST,OPTIONS",
-  "access-control-allow-headers": "content-type,x-forwarded-for,x-real-ip",
+  "access-control-allow-headers": "content-type,x-forwarded-for,x-real-ip,cookie",
+  "access-control-allow-credentials": "true",
 };
 
 const DEFAULT_SECURITY_HEADERS = {

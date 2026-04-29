@@ -46,7 +46,7 @@ async function callOllamaForSummary(system: string, prompt: string): Promise<Mee
           content: [
             system,
             "Return only valid JSON with this exact shape:",
-            '{"executiveSummary":"...","keyDecisions":["formal decisions only"],"classifiedItems":[{"type":"decision|recommendation|instruction|action_item","text":"...","owner":"...","suggestedBy":"...","committedBy":"...","sourceQuote":"..."}],"actionItems":[{"owner":"person if known, otherwise person / organization label","suggestedBy":"...","committedBy":"...","task":"...","deadline":"...","status":"open|inferred|done|unspecified","sourceQuote":"..."}]}',
+            '{"executiveSummary":"...","keyDecisions":[{"decision":"formal decision only","owner":"person or group, or unspecified","sourceQuote":"...","confidence":"high|medium|low"}],"classifiedItems":[{"type":"instruction|recommendation|risk|question|follow_up","text":"...","owner":"...","suggestedBy":"...","committedBy":"...","sourceQuote":"...","confidence":"high|medium|low"}],"actionItems":[{"owner":"person if known, otherwise person / organization label","suggestedBy":"...","committedBy":"...","task":"...","deadline":"...","deadlineType":"explicit|inferred|unspecified","status":"open|done|blocked|unspecified","sourceQuote":"...","confidence":"high|medium|low"}]}',
             "Avoid generic owners like Manhattan Community Board 3 when a named person can be inferred from surrounding context.",
             "Separate who suggested something from who committed to doing it.",
             "Classify guidance as recommendation or instruction rather than decision unless there is a formal decision.",
@@ -95,7 +95,7 @@ ${summaries
     (summary, index) => `
 Part ${index + 1}:
 Executive Summary: ${summary.executiveSummary}
-Key Decisions: ${summary.keyDecisions.join("; ")}
+Key Decisions: ${JSON.stringify(summary.keyDecisions)}
 Classified Items: ${JSON.stringify(summary.classifiedItems)}
 Action Items: ${JSON.stringify(summary.actionItems)}
 `,

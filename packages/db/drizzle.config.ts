@@ -1,4 +1,7 @@
 import type { Config } from "drizzle-kit";
+import { loadAppEnvFiles } from "@meeting-intelligence/config";
+
+loadAppEnvFiles("../..");
 
 export default {
   out: "./migrations",
