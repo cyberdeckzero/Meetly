@@ -204,6 +204,42 @@ function assertEmbeddingDimensions(embeddings: number[][], expectedDimensions: n
   }
 }
 
+function optionalString(value: unknown) {
+  return typeof value === "string" && value.trim().length > 0 ? value : undefined;
+}
+
+function normalizeMeetingAnswerPayload(result: unknown) {
+  if (!result || typeof result !== "object") {
+    return result;
+  }
+
+  const payload = result as Record<string, unknown>;
+  const citations = Array.isArray(payload.citations)
+    ? payload.citations.map((citation) => {
+        if (!citation || typeof citation !== "object") {
+          return citation;
+        }
+
+        const citationPayload = citation as Record<string, unknown>;
+        return {
+          id:
+            optionalString(citationPayload.id) ??
+            optionalString(citationPayload.sourceDocumentId),
+          sourceRef: optionalString(citationPayload.sourceRef),
+          quote:
+            optionalString(citationPayload.quote) ??
+            optionalString(citationPayload.supportingQuote),
+        };
+      })
+    : payload.citations;
+
+  return {
+    ...payload,
+    status: optionalString(payload.status) ?? optionalString(payload.answerStatus),
+    citations,
+  };
+}
+
 export function createMeetingAiLayer(options: MeetingAiLayerOptions) {
   async function embedTexts(texts: string[]) {
     const embeddings = await options.embeddings.embedTexts(texts);
@@ -277,7 +313,7 @@ Create a single unified summary that combines all information without duplicatio
         temperature: 0.2,
       });
 
-      return meetingAnswerSchema.parse(result);
+      return meetingAnswerSchema.parse(normalizeMeetingAnswerPayload(result));
     },
 
     embedTexts,
