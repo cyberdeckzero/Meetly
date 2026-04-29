@@ -2,6 +2,17 @@ import { render, screen } from "@testing-library/react";
 import { fireEvent } from "@testing-library/react";
 import AppErrorBoundary from "@/components/app-error-boundary";
 import GlobalError from "@/app/error";
+import { afterEach, beforeEach } from "vitest";
+
+let consoleErrorSpy: ReturnType<typeof vi.spyOn>;
+
+beforeEach(() => {
+  consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => undefined);
+});
+
+afterEach(() => {
+  consoleErrorSpy.mockRestore();
+});
 
 test("global error boundary hides raw error details", () => {
   render(
@@ -13,6 +24,10 @@ test("global error boundary hides raw error details", () => {
 
   expect(screen.getByText(/request failed/i)).toBeInTheDocument();
   expect(screen.queryByText(/DATABASE_URL/i)).not.toBeInTheDocument();
+  expect(consoleErrorSpy).toHaveBeenCalledWith("Unhandled application error.", {
+    name: "Error",
+    digest: undefined,
+  });
 });
 
 test("app error boundary exposes recovery actions and a support reference", () => {
@@ -32,4 +47,8 @@ test("app error boundary exposes recovery actions and a support reference", () =
     "href",
     "/dashboard",
   );
+  expect(consoleErrorSpy).toHaveBeenCalledWith("Unhandled application error.", {
+    name: "Error",
+    digest: "digest-123",
+  });
 });
