@@ -4,17 +4,25 @@ import { useRouter } from "next/navigation";
 import { FormEvent, useState, useTransition } from "react";
 import { buildApiUrl } from "@/lib/api-client";
 import { Button } from "@repo/ui";
+import { FileUpload } from "@/components/ui/file-upload";
 
 export function UploadTranscriptForm() {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
+  const [file, setFile] = useState<File | null>(null);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError(null);
 
-    const formData = new FormData(event.currentTarget);
+    if (!file) {
+      setError("Please select a file to upload.");
+      return;
+    }
+
+    const formData = new FormData();
+    formData.append("file", file);
 
     startTransition(async () => {
       const response = await fetch(buildApiUrl("/meetings"), {
@@ -46,29 +54,10 @@ export function UploadTranscriptForm() {
             Source Document
           </label>
           <div className="relative group">
-            <div className="absolute -inset-1 bg-gradient-to-r from-blue-500/20 to-purple-500/20 rounded-[28px] blur-xl opacity-0 group-hover:opacity-100 transition duration-1000" />
-            <div className="relative border-2 border-dashed border-white/5 rounded-[28px] p-12 hover:border-blue-500/30 transition-all cursor-pointer bg-white/[0.02] hover:bg-white/[0.04]">
-              <input 
-                id="file"
-                accept=".txt,.pdf,text/plain,application/pdf" 
-                name="file" 
-                required 
-                type="file"
-                className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
+            <div className="relative border-2 border-dashed border-white/5 rounded-[28px] p-2 overflow-hidden bg-white/[0.02] hover:bg-white/[0.04] transition-all">
+              <FileUpload 
+                onChange={(files) => setFile(files[0] || null)}
               />
-              <div className="flex flex-col items-center text-center space-y-4">
-                <div className="w-16 h-16 rounded-2xl bg-blue-500/10 flex items-center justify-center text-3xl group-hover:scale-110 transition-transform duration-500">
-                  ☁️
-                </div>
-                <div className="space-y-1">
-                  <p className="text-lg font-bold text-white group-hover:text-blue-400 transition-colors">
-                    Click to browse or drag & drop
-                  </p>
-                  <p className="text-sm text-zinc-500 font-medium">
-                    TXT or PDF transcripts up to 10 MB
-                  </p>
-                </div>
-              </div>
             </div>
           </div>
         </div>
@@ -88,10 +77,10 @@ export function UploadTranscriptForm() {
           {isPending ? (
             <div className="flex items-center gap-3">
               <span className="w-4 h-4 border-2 border-black/20 border-t-black rounded-full animate-spin" />
-              Initializing Neural Engine...
+              Processing...
             </div>
           ) : (
-            "Start Intelligence Processing"
+            "Process Transcript"
           )}
         </Button>
       </form>

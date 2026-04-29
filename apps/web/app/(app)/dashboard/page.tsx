@@ -49,7 +49,6 @@ export default async function DashboardPage() {
         <div className="lg:col-span-2 space-y-12">
           {/* Upload Card */}
           <div className="relative group">
-            <div className="absolute -inset-0.5 bg-gradient-to-r from-blue-500 to-purple-600 rounded-[32px] blur opacity-10 group-hover:opacity-20 transition duration-1000" />
             <Card className="relative overflow-hidden border-white/5 bg-zinc-900/40 backdrop-blur-2xl rounded-[32px]">
               <CardHeader className="pb-2">
                 <CardTitle className="text-2xl text-white">Process New Meeting</CardTitle>
