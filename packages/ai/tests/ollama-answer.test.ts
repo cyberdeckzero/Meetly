@@ -98,3 +98,49 @@ test("answerMeetingQuestion sends Ollama API key only to direct Ollama cloud hos
     }),
   );
 });
+
+test("answerMeetingQuestion normalizes legacy citation fields from model JSON", async () => {
+  fetchMock.mockResolvedValue({
+    ok: true,
+    json: async () => ({
+      message: {
+        content: JSON.stringify({
+          answer: "Bob owns the budget follow-up.",
+          answerStatus: "grounded",
+          confidence: "high",
+          citations: [
+            {
+              sourceDocumentId: "doc-1",
+              sourceRef: null,
+              supportingQuote: "Bob will send the budget follow-up tomorrow.",
+            },
+          ],
+        }),
+      },
+    }),
+  });
+
+  const { answerMeetingQuestion } = await import("../src/answer-meeting-question");
+  const answer = await answerMeetingQuestion({
+    question: "Who owns the budget follow-up?",
+    context: [
+      {
+        id: "doc-1",
+        kind: "transcript_chunk",
+        content: "Alice said Bob will send the budget follow-up tomorrow.",
+      },
+    ],
+  });
+
+  expect(answer).toEqual({
+    answer: "Bob owns the budget follow-up.",
+    status: "grounded",
+    confidence: "high",
+    citations: [
+      {
+        id: "doc-1",
+        quote: "Bob will send the budget follow-up tomorrow.",
+      },
+    ],
+  });
+});

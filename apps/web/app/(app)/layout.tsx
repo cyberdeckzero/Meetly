@@ -1,4 +1,4 @@
-import { auth } from "@meeting-intelligence/auth";
+import { getSessionFromHeaders } from "@meeting-intelligence/auth";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { Navbar } from "@/components/shared/navbar";
@@ -9,9 +9,7 @@ export default async function AppLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const session = await auth.api.getSession({
-    headers: await headers(),
-  });
+  const session = await getSessionFromHeaders(await headers());
 
   if (!session) {
     redirect("/sign-in");

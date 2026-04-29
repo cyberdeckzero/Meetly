@@ -52,6 +52,17 @@ export const auth = betterAuth({
 
 export type AuthSession = typeof auth.$Infer.Session;
 
+function getSafeSessionErrorMessage(error: unknown) {
+  const message = error instanceof Error ? error.message : String(error);
+
+  return message.replace(/(params?:\s*)[^\n]+/gi, "$1[REDACTED]");
+}
+
 export async function getSessionFromHeaders(headers: Headers) {
-  return auth.api.getSession({ headers });
+  try {
+    return await auth.api.getSession({ headers });
+  } catch (error) {
+    console.error("Unable to load auth session.", getSafeSessionErrorMessage(error));
+    return null;
+  }
 }
