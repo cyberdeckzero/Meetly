@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { Input } from "@repo/ui";
 import { format } from "date-fns";
+import { GlobalSearchPanel } from "@/components/global-search-panel";
 
 interface Meeting {
   id: string;
@@ -42,10 +43,14 @@ export default function SearchPage() {
   return (
     <div className="max-w-7xl mx-auto space-y-16 pb-20 animate-in fade-in slide-in-from-bottom-4 duration-1000">
       <div className="text-center space-y-6 pt-10">
-        <h1 className="text-6xl font-bold text-white tracking-tight leading-none">Deep Search</h1>
+        <h1 className="text-6xl font-bold text-white tracking-tight leading-none">Deep Research</h1>
         <p className="text-zinc-500 max-w-xl mx-auto text-lg font-medium leading-relaxed">
-          Instantly find any meeting, decision, or insight across your entire intelligence library.
+          Ask grounded questions across every indexed transcript, decision, and action item.
         </p>
+      </div>
+
+      <div className="max-w-4xl mx-auto">
+        <GlobalSearchPanel />
       </div>
 
       <div className="relative max-w-3xl mx-auto group">

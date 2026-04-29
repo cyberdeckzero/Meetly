@@ -1,7 +1,7 @@
 "use client";
 
 import { FormEvent, useState, useTransition } from "react";
-import { buildApiUrl } from "@/lib/api-client";
+import { Button } from "@repo/ui";
 
 type SearchAnswerPayload = {
   status: "grounded" | "partial" | "not_found";
@@ -27,7 +27,7 @@ export function GlobalSearchPanel() {
     const question = String(formData.get("question") ?? "");
 
     startTransition(async () => {
-      const response = await fetch(buildApiUrl("/search"), {
+      const response = await fetch("/api/search", {
         method: "POST",
         headers: {
           "content-type": "application/json",
@@ -51,49 +51,74 @@ export function GlobalSearchPanel() {
   }
 
   return (
-    <section className="panel stack-md">
-      <div className="stack-sm">
-        <p className="eyebrow">Meeting Archive Search</p>
-        <h2>Ask one question against your stored meeting history.</h2>
-        <p className="section-copy">
-          Use semantic search to answer questions like budget decisions, commitments, deadlines,
-          risks, and launch timing across every uploaded meeting.
+    <section className="rounded-[28px] border border-blue-500/15 bg-zinc-900/50 p-6 shadow-2xl shadow-black/30 backdrop-blur-xl">
+      <div className="space-y-3">
+        <p className="text-[10px] font-bold uppercase tracking-[0.28em] text-blue-400">
+          Deep Research
+        </p>
+        <h2 className="text-2xl font-bold text-white">Ask across every indexed meeting</h2>
+        <p className="max-w-2xl text-sm leading-6 text-zinc-500">
+          Search transcript chunks, summaries, decisions, and action items with grounded
+          citations from your meeting archive.
         </p>
       </div>
 
-      <form className="stack-md" onSubmit={handleSubmit}>
-        <label className="field">
-          <span>Cross-meeting question</span>
+      <form className="mt-6 space-y-4" onSubmit={handleSubmit}>
+        <label className="block space-y-2">
+          <span className="text-xs font-bold uppercase tracking-widest text-zinc-500">
+            Research question
+          </span>
           <textarea
+            className="min-h-32 w-full resize-y rounded-2xl border border-white/10 bg-black/30 px-4 py-3 text-sm leading-6 text-white outline-none transition focus:border-blue-500/50 focus:ring-2 focus:ring-blue-500/20"
             name="question"
-            placeholder="Budget discussion summary?"
+            placeholder="What commitments, risks, or budget decisions came up across my meetings?"
             required
             rows={4}
           />
         </label>
 
-        {error ? <p className="form-error">{error}</p> : null}
+        {error ? <p className="text-sm font-medium text-red-400">{error}</p> : null}
 
-        <button className="button-secondary" disabled={isPending} type="submit">
-          {isPending ? "Searching meetings..." : "Search across meetings"}
-        </button>
+        <Button
+          className="rounded-xl bg-blue-600 px-6 text-white hover:bg-blue-700"
+          disabled={isPending}
+          type="submit"
+        >
+          {isPending ? "Researching..." : "Run deep research"}
+        </Button>
       </form>
 
       {result ? (
-        <div className="answer-card stack-sm">
-          <p className="status-inline">Status: {result.status}</p>
-          <p>{result.answer}</p>
-          <div className="stack-sm">
-            <h3>Citations</h3>
-            <ul className="detail-list">
+        <div className="mt-6 rounded-2xl border border-white/10 bg-black/25 p-5">
+          <div className="mb-4 flex flex-wrap items-center gap-2">
+            <span className="rounded-full border border-white/10 bg-white/5 px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-zinc-400">
+              {result.status}
+            </span>
+            <span className="rounded-full border border-white/10 bg-white/5 px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-zinc-400">
+              {result.confidence} confidence
+            </span>
+          </div>
+          <p className="whitespace-pre-wrap text-sm leading-7 text-zinc-200">{result.answer}</p>
+          {result.citations.length > 0 ? (
+            <div className="mt-5 border-t border-white/10 pt-5">
+              <h3 className="mb-3 text-[10px] font-bold uppercase tracking-[0.24em] text-zinc-500">
+                Sources
+              </h3>
+              <ul className="space-y-3">
               {result.citations.map((citation) => (
-                <li key={`${citation.id}-${citation.quote}`}>
-                  <strong>{citation.sourceRef ?? citation.id}</strong>
-                  <span>{citation.quote}</span>
+                <li
+                  className="rounded-xl border border-white/5 bg-zinc-950/50 p-3 text-xs"
+                  key={`${citation.id}-${citation.quote}`}
+                >
+                  <strong className="block text-zinc-300">
+                    {citation.sourceRef ?? citation.id}
+                  </strong>
+                  <span className="mt-2 block leading-5 text-zinc-500">{citation.quote}</span>
                 </li>
               ))}
             </ul>
           </div>
+          ) : null}
         </div>
       ) : null}
     </section>

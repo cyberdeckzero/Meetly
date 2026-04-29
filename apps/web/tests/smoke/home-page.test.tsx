@@ -10,18 +10,12 @@ test("renders the main meeting workflow on the home page", async () => {
   render(await HomePage());
 
   expect(
-    screen.getByRole("heading", {
-      name: /meeting intelligence platform/i,
-    }),
+    screen.getByRole("link", { name: /meetingintel/i }),
   ).toBeInTheDocument();
   expect(
-    screen.getByRole("button", {
-      name: /upload transcript/i,
-    }),
+    screen.getByRole("link", { name: /get started free/i }),
   ).toBeInTheDocument();
   expect(
-    screen.getByRole("button", {
-      name: /search across meetings/i,
-    }),
+    screen.getByRole("heading", { name: /semantic search & rag/i }),
   ).toBeInTheDocument();
 });
