@@ -3,13 +3,16 @@
 import { Logo } from "@/components/shared/logo";
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { Spotlight } from "@/components/ui/spotlight";
-import { FlipWords } from "@/components/ui/flip-words";
-import { BentoGrid, BentoGridItem } from "@/components/ui/bento-grid";
-import { InfiniteMovingCards } from "@/components/ui/infinite-moving-cards";
-import { HoverBorderGradient } from "@/components/ui/hover-border-gradient";
-import { TextGenerateEffect } from "@/components/ui/text-generate-effect";
-import { cn } from "@repo/ui";
+import { 
+  Spotlight, 
+  FlipWords, 
+  BentoGrid, 
+  BentoGridItem, 
+  InfiniteMovingCards, 
+  HoverBorderGradient, 
+  TextGenerateEffect,
+  cn
+} from "@repo/ui";
 
 const flipWords = ["summaries", "action items", "decisions", "insights"];
 
