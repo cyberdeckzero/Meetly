@@ -35,6 +35,9 @@ beforeEach(() => {
   process.env.AI_ANSWER_MODEL = "";
   process.env.AI_EMBEDDING_PROVIDER = "";
   process.env.AI_EMBEDDING_MODEL = "";
+  process.env.OPENAI_API_KEY = "";
+  process.env.OPENAI_BASE_URL = "";
+  process.env.OPENAI_EMBEDDING_MODEL = "";
   process.env.OLLAMA_BASE_URL = "http://localhost:11434";
   process.env.OLLAMA_SUMMARY_MODEL = "";
   process.env.OLLAMA_ANSWER_MODEL = "";
@@ -43,6 +46,37 @@ beforeEach(() => {
   process.env.GEMINI_API_KEY = "";
   process.env.GEMINI_MODEL = "";
   globalThis.fetch = fetchMock;
+});
+
+test("OpenAI-compatible embedding provider uses the embeddings API", async () => {
+  process.env.AI_EMBEDDING_PROVIDER = "openai";
+  process.env.AI_EMBEDDING_MODEL = "text-embedding-3-small";
+  process.env.OPENAI_API_KEY = "openai-key";
+  process.env.OPENAI_BASE_URL = "https://api.openai.test/v1";
+  process.env.AI_EMBEDDING_DIMENSIONS = "2";
+  fetchMock.mockResolvedValueOnce({
+    ok: true,
+    json: async () => ({
+      data: [{ embedding: [3, 4] }],
+    }),
+  });
+
+  const { embedQuery } = await import("../src/embed-documents");
+  await expect(embedQuery("Budget follow-up")).resolves.toEqual([0.6, 0.8]);
+
+  expect(fetchMock).toHaveBeenCalledWith(
+    "https://api.openai.test/v1/embeddings",
+    expect.objectContaining({
+      method: "POST",
+      headers: expect.objectContaining({
+        authorization: "Bearer openai-key",
+      }),
+      body: JSON.stringify({
+        model: "text-embedding-3-small",
+        input: ["Budget follow-up"],
+      }),
+    }),
+  );
 });
 
 test("createMeetingAiLayer accepts custom generation and embedding providers", async () => {

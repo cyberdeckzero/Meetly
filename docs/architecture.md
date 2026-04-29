@@ -29,6 +29,8 @@ This keeps frontend rendering separate from API/runtime concerns while still sha
 7. Transcript chunks and generated artifacts are embedded and stored in `meeting_documents`.
 8. The meeting row is updated to `ready` with stored summary JSON and action items.
 
+In production and development, the upload request creates the meeting and enqueues background processing through BullMQ. A separate worker consumes the job and can resume from `summary_ready` if indexing fails after summary generation.
+
 ### Question One Meeting
 
 1. The user opens `/meetings/[meetingId]`.
@@ -44,6 +46,7 @@ This keeps frontend rendering separate from API/runtime concerns while still sha
 3. The question is embedded.
 4. PostgreSQL vector search retrieves the nearest documents across the full meeting archive.
 5. The AI layer returns a citation-backed answer built from stored meeting documents.
+6. Cross-meeting citations include meeting metadata so the UI can link back to the source meeting.
 
 ## Layer Responsibilities
 
@@ -74,7 +77,7 @@ This keeps frontend rendering separate from API/runtime concerns while still sha
   - route language generation through `ollama`, `openrouter`, or `gemini` using generic `AI_*` env vars
   - allow programmatic custom providers through `createMeetingAiLayer`
   - allow process-level provider injection through `setMeetingAiLayer`
-  - use Hugging Face embeddings by default
+  - use Hugging Face embeddings by default or OpenAI-compatible embeddings when configured
   - validate embedding dimensions against the configured pgvector storage dimension
   - define prompts
   - enforce structured outputs through schemas
@@ -101,6 +104,7 @@ This keeps frontend rendering separate from API/runtime concerns while still sha
 Stores:
 
 - meeting title
+- user id for account isolation
 - source filename and MIME type
 - normalized raw transcript
 - structured summary JSON
@@ -125,22 +129,24 @@ This model allows the product to search both raw transcript content and generate
 
 - File uploads are validated for extension, MIME type, and size before parsing.
 - Parsing happens on the server only.
+- PDF support is text extraction only; scanned/image PDFs require OCR outside this version.
 - Transcript content is treated as untrusted input in prompts.
 - Question text is sanitized against common prompt-injection patterns before retrieval.
 - Answer generation is grounded in retrieved documents and required to return citations.
 - API keys stay server-side.
-- Expensive routes use rate limiting.
+- Authenticated data routes require a Better Auth session.
+- Expensive routes use Redis-backed rate limiting outside tests, with in-memory fallback if Redis is unavailable.
 
 ## Deployment Readiness
 
-- The web app and API app deploy separately.
+- The web app, API app, and BullMQ worker deploy as separate services.
 - PostgreSQL must use a pgvector-capable image or managed extension.
+- Redis is required for background jobs and production rate limiting.
 - Database migrations are handled through Drizzle.
-- For multi-instance production scale, the in-memory rate limiter should move to a distributed store such as Redis.
+- Production release should run `pnpm deploy:migrate` before serving traffic.
 
 ## Tradeoffs Accepted For This Version
 
-- No auth or workspace isolation yet
-- Synchronous upload processing
-- Text-based PDFs only, no OCR
-- Local in-memory rate limiting
+- Account-level isolation exists, but organization/workspace administration is outside this version.
+- Text-based PDFs only, no OCR for scanned/image PDFs.
+- API execution uses `tsx` at runtime rather than a separately emitted JavaScript bundle.

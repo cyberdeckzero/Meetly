@@ -25,7 +25,7 @@ async function getMeetingsWithActions(): Promise<Meeting[]> {
   try {
     const requestHeaders = await headers();
     const response = await fetch(`${API_URL}/meetings`, {
-      cache: 'no-store',
+      cache: "no-store",
       headers: {
         cookie: requestHeaders.get("cookie") ?? "",
       },
@@ -78,7 +78,7 @@ export default async function ActionsPage() {
                     </p>
                   </div>
                 </div>
-                <Link 
+                <Link
                   href={`/meetings/${meeting.id}`}
                   className="text-xs font-bold uppercase tracking-widest text-zinc-500 hover:text-blue-500 transition-colors"
                 >
@@ -88,8 +88,8 @@ export default async function ActionsPage() {
 
               <div className="grid gap-4">
                 {meeting.actionItems.map((item, idx) => (
-                  <div 
-                    key={idx} 
+                  <div
+                    key={idx}
                     className="group flex items-center justify-between p-8 bg-zinc-900/30 border border-white/5 rounded-[32px] hover:border-blue-500/30 hover:bg-zinc-900/80 transition-all duration-300"
                   >
                     <div className="flex items-center gap-8">

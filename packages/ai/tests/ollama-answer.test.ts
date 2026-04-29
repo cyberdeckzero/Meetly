@@ -144,3 +144,42 @@ test("answerMeetingQuestion normalizes legacy citation fields from model JSON", 
     ],
   });
 });
+
+test("answerMeetingQuestion limits model citations to the public answer contract", async () => {
+  fetchMock.mockResolvedValue({
+    ok: true,
+    json: async () => ({
+      message: {
+        content: JSON.stringify({
+          status: "grounded",
+          answer: "Several meetings mention budget follow-ups.",
+          confidence: "medium",
+          citations: Array.from({ length: 8 }, (_, index) => ({
+            id: `doc-${index + 1}`,
+            quote: `supporting quote ${index + 1}`,
+          })),
+        }),
+      },
+    }),
+  });
+
+  const { answerMeetingQuestion } = await import("../src/answer-meeting-question");
+  const answer = await answerMeetingQuestion({
+    question: "What budget follow-ups were mentioned?",
+    context: Array.from({ length: 8 }, (_, index) => ({
+      id: `doc-${index + 1}`,
+      kind: "summary",
+      content: `supporting quote ${index + 1}`,
+    })),
+  });
+
+  expect(answer.citations).toHaveLength(6);
+  expect(answer.citations.map((citation) => citation.id)).toEqual([
+    "doc-1",
+    "doc-2",
+    "doc-3",
+    "doc-4",
+    "doc-5",
+    "doc-6",
+  ]);
+});

@@ -67,4 +67,47 @@ describe("meeting question service", () => {
     expect(answerMeetingQuestion).not.toHaveBeenCalled();
     expect(embedQuery).toHaveBeenCalledWith("When is launch?");
   });
+
+  test("adds meeting metadata to global search citations", async () => {
+    searchMeetingDocumentsAcrossMeetings.mockResolvedValue([
+      {
+        id: "doc-1",
+        meetingId: "meeting-1",
+        meetingTitle: "Design Review",
+        kind: "action_item",
+        sourceRef: "action-item:1",
+        content: "Sarah will finalize the UI designs.",
+      },
+    ]);
+    answerMeetingQuestion.mockResolvedValue({
+      status: "grounded",
+      answer: "Sarah owns UI.",
+      confidence: "high",
+      citations: [
+        {
+          id: "doc-1",
+          sourceRef: "action-item:1",
+          quote: "Sarah will finalize the UI designs.",
+        },
+      ],
+    });
+    const { answerQuestionAcrossMeetings } = await import(
+      "../src/server/services/meeting-question-service"
+    );
+
+    await expect(
+      answerQuestionAcrossMeetings({
+        userId: "user-1",
+        question: "Who owns UI?",
+      }),
+    ).resolves.toMatchObject({
+      citations: [
+        {
+          id: "doc-1",
+          meetingId: "meeting-1",
+          meetingTitle: "Design Review",
+        },
+      ],
+    });
+  });
 });

@@ -5,11 +5,8 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  eslint: {
-    dirs: ["app", "src"],
-  },
   turbopack: {
-    root: path.join(__dirname, "../.."),
+    root: path.join(/* turbopackIgnore: true */ __dirname, "../.."),
   },
 };
 

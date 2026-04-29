@@ -210,7 +210,7 @@ export default function HomePage() {
                 </div>
                 <span className="text-xl font-bold tracking-tight">MeetingIntel</span>
               </div>
-              <p className="text-zinc-500 max-w-sm">The world's most advanced meeting intelligence platform. Built for the future of work.</p>
+              <p className="text-zinc-500 max-w-sm">The world&apos;s most advanced meeting intelligence platform. Built for the future of work.</p>
             </div>
             <div>
               <h4 className="font-bold mb-6">Product</h4>

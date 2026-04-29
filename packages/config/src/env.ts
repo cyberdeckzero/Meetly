@@ -1,7 +1,7 @@
-import { existsSync, readFileSync } from "node:fs";
-import { dirname, join, parse as parsePath } from "node:path";
-import { parse as parseDotenv } from "dotenv";
+import { createRequire } from "node:module";
 import { z } from "zod";
+
+const require = createRequire(import.meta.url);
 
 const envSchema = z
   .object({
@@ -21,14 +21,34 @@ const envSchema = z
     AI_SUMMARY_MODEL: z.string().min(1).optional(),
     AI_ANSWER_PROVIDER: z.enum(["ollama", "openrouter", "gemini"]).optional(),
     AI_ANSWER_MODEL: z.string().min(1).optional(),
-    AI_EMBEDDING_PROVIDER: z.enum(["huggingface"]).default("huggingface"),
+    AI_EMBEDDING_PROVIDER: z.enum(["huggingface", "openai"]).default("huggingface"),
     AI_EMBEDDING_MODEL: z.string().min(1).optional(),
     AI_EMBEDDING_DIMENSIONS: z.coerce.number().int().positive().default(384),
-    HUGGINGFACE_API_KEY: z.string().min(1),
+    HUGGINGFACE_API_KEY: z.string().min(1).optional(),
     EMBEDDING_MODEL: z.string().min(1).default("BAAI/bge-small-en-v1.5"),
+    OPENAI_API_KEY: z.string().min(1).optional(),
+    OPENAI_BASE_URL: z.string().url().default("https://api.openai.com/v1"),
+    OPENAI_EMBEDDING_MODEL: z.string().min(1).default("text-embedding-3-small"),
     BETTER_AUTH_SECRET: z.string().min(32).optional(),
     BETTER_AUTH_URL: z.string().url().default("http://localhost:3000"),
     BETTER_AUTH_TRUSTED_ORIGINS: z.string().optional(),
+  })
+  .superRefine((env, ctx) => {
+    if (env.AI_EMBEDDING_PROVIDER === "huggingface" && !env.HUGGINGFACE_API_KEY) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["HUGGINGFACE_API_KEY"],
+        message: "HUGGINGFACE_API_KEY is required when AI_EMBEDDING_PROVIDER=huggingface.",
+      });
+    }
+
+    if (env.AI_EMBEDDING_PROVIDER === "openai" && !env.OPENAI_API_KEY) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["OPENAI_API_KEY"],
+        message: "OPENAI_API_KEY is required when AI_EMBEDDING_PROVIDER=openai.",
+      });
+    }
   });
 
 export type AppEnv = z.infer<typeof envSchema>;
@@ -51,7 +71,7 @@ export function parseAppEnv(input: Record<string, string | undefined>) {
 let cachedEnv: AppEnv | null = null;
 let envFilesLoaded = false;
 
-function getAncestorDirectories(startDirectory: string) {
+function getAncestorDirectories(startDirectory: string, dirname: typeof import("node:path").dirname) {
   const directories: string[] = [];
   let currentDirectory = startDirectory;
 
@@ -72,9 +92,12 @@ export function loadAppEnvFiles(startDirectory = process.cwd()) {
     return;
   }
 
+  const { existsSync, readFileSync } = require("node:fs") as typeof import("node:fs");
+  const { dirname, join, parse: parsePath } = require("node:path") as typeof import("node:path");
+  const { parse: parseDotenv } = require("dotenv") as typeof import("dotenv");
   const loadedValues: Record<string, string> = {};
 
-  for (const directory of getAncestorDirectories(startDirectory)) {
+  for (const directory of getAncestorDirectories(startDirectory, dirname)) {
     for (const fileName of [".env", ".env.local"]) {
       const filePath = join(directory, fileName);
 

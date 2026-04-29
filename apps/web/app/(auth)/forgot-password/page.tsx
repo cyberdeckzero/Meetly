@@ -8,7 +8,7 @@ export default function ForgotPasswordPage() {
     <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500 text-center">
       <div className="space-y-2">
         <h2 className="text-2xl font-bold text-white tracking-tight">Reset password</h2>
-        <p className="text-zinc-500 text-sm">Enter your email and we'll send you a link.</p>
+        <p className="text-zinc-500 text-sm">Enter your email and we&apos;ll send you a link.</p>
       </div>
 
       <div className="space-y-4">

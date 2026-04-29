@@ -10,7 +10,7 @@ export const BackgroundBeams = ({ className }: { className?: string }) => {
     const container = beamsRef.current;
     const handleMouseMove = (e: MouseEvent) => {
       const { clientX, clientY } = e;
-      const { left, top, width, height } = container.getBoundingClientRect();
+      const { left, top } = container.getBoundingClientRect();
       const x = clientX - left;
       const y = clientY - top;
       container.style.setProperty("--mouse-x", `${x}px`);

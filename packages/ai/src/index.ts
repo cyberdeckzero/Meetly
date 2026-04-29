@@ -1,6 +1,7 @@
 export * from "./answer-meeting-question";
 export * from "./ai-layer";
 export * from "./embeddings/huggingface";
+export * from "./embeddings/openai-compatible";
 export * from "./embed-documents";
 export * from "./prompts/answer-question";
 export * from "./prompts/summarize-meeting";

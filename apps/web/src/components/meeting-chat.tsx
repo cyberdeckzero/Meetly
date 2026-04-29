@@ -64,7 +64,7 @@ export function MeetingChat({ meetingId }: { meetingId: string }) {
           <span className="text-blue-500">💬</span> Chat with Meeting
         </CardTitle>
         <CardDescription className="text-zinc-500">
-          Ask questions about this meeting's content, decisions, or action items.
+          Ask questions about this meeting&apos;s content, decisions, or action items.
         </CardDescription>
       </CardHeader>
       <CardContent className="p-6">
@@ -95,7 +95,7 @@ export function MeetingChat({ meetingId }: { meetingId: string }) {
                 <div className="space-y-3">
                   {answer.citations.map((citation, idx) => (
                     <div key={idx} className="text-xs p-3 bg-zinc-950/50 rounded-xl border border-white/5 border-l-2 border-l-blue-500">
-                      <p className="italic text-zinc-400 mb-2 leading-relaxed">"{citation.quote}"</p>
+                      <p className="italic text-zinc-400 mb-2 leading-relaxed">&quot;{citation.quote}&quot;</p>
                       {citation.sourceRef && (
                         <div className="flex items-center gap-2">
                           <div className="w-1 h-1 rounded-full bg-blue-500" />

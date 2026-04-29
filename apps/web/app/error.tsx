@@ -7,12 +7,16 @@ export default function GlobalError({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  void error;
+
   return (
     <main className="status-shell">
       <div className="status-card stack-md">
         <p className="eyebrow">Something broke</p>
         <h1>Request failed</h1>
-        <p className="section-copy">{error.message}</p>
+        <p className="section-copy">
+          Something went wrong while processing the request. Please try again.
+        </p>
         <button className="button-primary" onClick={reset} type="button">
           Try again
         </button>
