@@ -3,8 +3,7 @@
 import { useRouter } from "next/navigation";
 import { FormEvent, useState, useTransition } from "react";
 import { buildApiUrl } from "@/lib/api-client";
-import { Button } from "@repo/ui";
-import { FileUpload } from "@/components/ui/file-upload";
+import { Button, FileUpload } from "@repo/ui";
 
 export function UploadTranscriptForm() {
   const router = useRouter();
