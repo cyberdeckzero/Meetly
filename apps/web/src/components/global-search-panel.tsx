@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useState, useTransition } from "react";
+import Link from "next/link";
 import { Button } from "@repo/ui";
 
 type SearchAnswerPayload = {
@@ -8,6 +9,8 @@ type SearchAnswerPayload = {
   answer: string;
   citations: Array<{
     id: string;
+    meetingId?: string;
+    meetingTitle?: string;
     sourceRef?: string;
     quote: string;
   }>;
@@ -110,7 +113,15 @@ export function GlobalSearchPanel() {
                   className="rounded-xl border border-white/5 bg-zinc-950/50 p-3 text-xs"
                   key={`${citation.id}-${citation.quote}`}
                 >
-                  <strong className="block text-zinc-300">
+                  {citation.meetingId && citation.meetingTitle ? (
+                    <Link
+                      className="block font-bold text-blue-400 hover:text-blue-300"
+                      href={`/meetings/${citation.meetingId}`}
+                    >
+                      {citation.meetingTitle}
+                    </Link>
+                  ) : null}
+                  <strong className="mt-1 block text-zinc-300">
                     {citation.sourceRef ?? citation.id}
                   </strong>
                   <span className="mt-2 block leading-5 text-zinc-500">{citation.quote}</span>

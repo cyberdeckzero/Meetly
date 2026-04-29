@@ -8,7 +8,9 @@ import {
   Badge
 } from "@repo/ui";
 import { MeetingChat } from "@/components/meeting-chat";
+import { TranscriptViewer } from "@/components/transcript-viewer";
 import { headers } from "next/headers";
+import Link from "next/link";
 
 const API_URL = process.env.API_URL || "http://localhost:3001";
 
@@ -63,7 +65,7 @@ async function getMeeting(meetingId: string): Promise<Meeting | null> {
   try {
     const requestHeaders = await headers();
     const response = await fetch(`${API_URL}/meetings/${meetingId}`, {
-      cache: 'no-store',
+      cache: "no-store",
       headers: {
         cookie: requestHeaders.get("cookie") ?? "",
       },
@@ -104,10 +106,10 @@ export default async function MeetingPage({
     return (
       <div className="flex flex-col items-center justify-center min-h-[400px]">
         <h1 className="text-2xl font-bold mb-2">Meeting Not Found</h1>
-        <p className="text-muted-foreground mb-4">The meeting you're looking for doesn't exist</p>
-        <a href="/meetings" className="text-primary hover:underline">
+        <p className="text-muted-foreground mb-4">The meeting you&apos;re looking for doesn&apos;t exist</p>
+        <Link href="/meetings" className="text-primary hover:underline">
           Back to Meetings
-        </a>
+        </Link>
       </div>
     );
   }
@@ -144,7 +146,7 @@ export default async function MeetingPage({
                 Executive Summary
               </h2>
               <div className="space-y-6">
-                {meeting.summary.executiveSummary.split('\n\n').map((paragraph, i) => (
+                {meeting.summary.executiveSummary.split("\n\n").map((paragraph, i) => (
                   <p key={i} className="text-zinc-400 leading-[1.8] text-base font-light tracking-wide">
                     {paragraph}
                   </p>
@@ -219,6 +221,8 @@ export default async function MeetingPage({
               </div>
             </section>
           )}
+
+          <TranscriptViewer transcript={meeting.transcript} />
         </div>
 
         <div className="space-y-6">

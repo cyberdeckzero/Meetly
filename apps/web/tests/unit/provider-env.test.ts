@@ -76,6 +76,20 @@ test("parseAppEnv requires Hugging Face for RAG embeddings", () => {
   ).toThrow(/HUGGINGFACE_API_KEY/);
 });
 
+test("parseAppEnv allows OpenAI-compatible embeddings without Hugging Face", () => {
+  const env = parseAppEnv({
+    DATABASE_URL: "postgresql://user:pass@example.com/db",
+    REDIS_URL: "redis://localhost:6379",
+    OPENROUTER_API_KEY: "openrouter-key",
+    AI_EMBEDDING_PROVIDER: "openai",
+    OPENAI_API_KEY: "openai-key",
+    AI_EMBEDDING_DIMENSIONS: "1536",
+  });
+
+  expect(env.AI_EMBEDDING_PROVIDER).toBe("openai");
+  expect(env.OPENAI_API_KEY).toBe("openai-key");
+});
+
 test("getPrimaryLanguageModel returns OpenRouter first for the main app", async () => {
   setBaseProviderEnv();
   process.env.OPENROUTER_API_KEY = "openrouter-key";

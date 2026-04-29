@@ -54,7 +54,7 @@ export async function answerQuestionAboutMeeting(input: AnswerQuestionAboutMeeti
     return NO_CONTEXT_ANSWER;
   }
 
-  return answerMeetingQuestion({
+  const answer = await answerMeetingQuestion({
     question: parsed.data.question,
     context: documents.map((document) => ({
       id: document.id,
@@ -90,7 +90,7 @@ export async function answerQuestionAcrossMeetings(input: AnswerQuestionAcrossMe
     return NO_CONTEXT_ANSWER;
   }
 
-  return answerMeetingQuestion({
+  const answer = await answerMeetingQuestion({
     question: parsed.data.question,
     context: documents.map((document) => ({
       id: document.id,
@@ -99,4 +99,22 @@ export async function answerQuestionAcrossMeetings(input: AnswerQuestionAcrossMe
       content: `Meeting: ${document.meetingTitle}\n${document.content}`,
     })),
   });
+
+  const documentMetadata = new Map(
+    documents.map((document) => [
+      document.id,
+      {
+        meetingId: document.meetingId,
+        meetingTitle: document.meetingTitle,
+      },
+    ]),
+  );
+
+  return {
+    ...answer,
+    citations: answer.citations.map((citation) => ({
+      ...citation,
+      ...documentMetadata.get(citation.id),
+    })),
+  };
 }

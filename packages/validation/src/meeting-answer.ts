@@ -2,6 +2,8 @@ import { z } from "zod";
 
 export const meetingCitationSchema = z.object({
   id: z.string().min(1),
+  meetingId: z.string().min(1).optional(),
+  meetingTitle: z.string().min(1).optional(),
   sourceRef: z.string().min(1).optional(),
   quote: z.string().min(1),
 });

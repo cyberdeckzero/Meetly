@@ -87,7 +87,7 @@ export default function SearchPage() {
             ))
           ) : filteredMeetings.length === 0 ? (
             <div className="text-center py-24 bg-zinc-900/20 rounded-[40px] border border-dashed border-white/5">
-              <p className="text-zinc-500 font-medium italic leading-relaxed">No matches found for <span className="text-zinc-300">"{query}"</span></p>
+              <p className="text-zinc-500 font-medium italic leading-relaxed">No matches found for <span className="text-zinc-300">&quot;{query}&quot;</span></p>
             </div>
           ) : (
             filteredMeetings.map((meeting) => (

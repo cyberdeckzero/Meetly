@@ -8,6 +8,10 @@
     "test": "turbo run test",
     "db:generate": "pnpm --filter @meeting-intelligence/db exec drizzle-kit generate",
     "db:migrate": "pnpm --filter @meeting-intelligence/db exec drizzle-kit migrate",
+    "deploy:migrate": "pnpm db:migrate",
+    "start:web": "pnpm --filter web start",
+    "start:api": "pnpm --filter @meeting-intelligence/api start",
+    "start:worker": "pnpm --filter @meeting-intelligence/api worker",
     "format": "prettier --write \"**/*.{ts,tsx,md}\"",
     "check-types": "turbo run check-types"
   },

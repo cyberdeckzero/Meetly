@@ -9,6 +9,7 @@ import {
 } from "@meeting-intelligence/validation";
 import type { z } from "zod";
 import { embedTexts as embedTextsWithHuggingFace } from "./embeddings/huggingface";
+import { embedTextsWithOpenAiCompatible } from "./embeddings/openai-compatible";
 import { buildQuestionAnswerPrompt } from "./prompts/answer-question";
 import { buildMeetingSummaryPrompt } from "./prompts/summarize-meeting";
 
@@ -188,6 +189,13 @@ function resolveGenerationProvider(role: "summary" | "answer"): JsonGenerationPr
 function resolveEmbeddingProvider(): TextEmbeddingProvider {
   const env = getAppEnv();
 
+  if (env.AI_EMBEDDING_PROVIDER === "openai") {
+    return {
+      dimension: env.AI_EMBEDDING_DIMENSIONS,
+      embedTexts: embedTextsWithOpenAiCompatible,
+    };
+  }
+
   return {
     dimension: env.AI_EMBEDDING_DIMENSIONS,
     embedTexts: embedTextsWithHuggingFace,
@@ -215,22 +223,24 @@ function normalizeMeetingAnswerPayload(result: unknown) {
 
   const payload = result as Record<string, unknown>;
   const citations = Array.isArray(payload.citations)
-    ? payload.citations.map((citation) => {
-        if (!citation || typeof citation !== "object") {
-          return citation;
-        }
+    ? payload.citations
+        .slice(0, 6)
+        .map((citation) => {
+          if (!citation || typeof citation !== "object") {
+            return citation;
+          }
 
-        const citationPayload = citation as Record<string, unknown>;
-        return {
-          id:
-            optionalString(citationPayload.id) ??
-            optionalString(citationPayload.sourceDocumentId),
-          sourceRef: optionalString(citationPayload.sourceRef),
-          quote:
-            optionalString(citationPayload.quote) ??
-            optionalString(citationPayload.supportingQuote),
-        };
-      })
+          const citationPayload = citation as Record<string, unknown>;
+          return {
+            id:
+              optionalString(citationPayload.id) ??
+              optionalString(citationPayload.sourceDocumentId),
+            sourceRef: optionalString(citationPayload.sourceRef),
+            quote:
+              optionalString(citationPayload.quote) ??
+              optionalString(citationPayload.supportingQuote),
+          };
+        })
     : payload.citations;
 
   return {

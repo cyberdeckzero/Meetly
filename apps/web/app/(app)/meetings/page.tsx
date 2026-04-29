@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { format } from "date-fns";
-import MeetingsLoading from "./loading";
 import { headers } from "next/headers";
 
 const API_URL = process.env.API_URL || "http://localhost:3001";
@@ -20,7 +19,7 @@ async function getMeetings(): Promise<Meeting[]> {
   try {
     const requestHeaders = await headers();
     const response = await fetch(`${API_URL}/meetings`, {
-      cache: 'no-store',
+      cache: "no-store",
       headers: {
         cookie: requestHeaders.get("cookie") ?? "",
       },

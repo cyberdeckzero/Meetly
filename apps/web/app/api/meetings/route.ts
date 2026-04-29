@@ -11,7 +11,7 @@ export async function GET(request: Request) {
     });
     const data = await response.json();
     return jsonResponse(data, { status: response.status });
-  } catch (error) {
+  } catch {
     return jsonResponse(
       { error: "Failed to fetch meetings" },
       { status: 500 }
